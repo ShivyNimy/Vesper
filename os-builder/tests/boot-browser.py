@@ -4,6 +4,7 @@ Requires qemu-system-x86_64 and tesseract. No guest sandbox bypass is used.
 """
 import glob
 import os
+import re
 from pathlib import Path
 import socket
 import subprocess
@@ -68,7 +69,8 @@ try:
         time.sleep(10)
         text = screenshot('browser')
         print(f'Browser sample {attempt}: {text[:500]!r}', flush=True)
-        if 'VESPERBROWSEROK' in text.replace(' ', ''):
+        # Require a rendered standalone heading, not the command echoed in Konsole.
+        if re.search(r'^\s*VESPERBROWSEROK\s*$', text, re.MULTILINE):
             print('::notice title=VM browser test::PASS: booted ISO into live desktop and Chromium rendered the test page as the live user.')
             break
     else:
