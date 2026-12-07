@@ -116,3 +116,7 @@ jobs:
             os-builder/out/*.sha256
             vesper-kernel/out/vesper-baremetal-0.1-x86.img
             vesper-kernel/out/vesper-kernel.elf
+            public/downloads/vesper-os-1.0-builder-kit.tar.gz
+            public/downloads/install-vesper-desktop.sh
+            public/downloads/vesper-pkg
+            public/downloads/SHA256SUMS.txt
