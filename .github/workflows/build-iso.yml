@@ -71,7 +71,17 @@ jobs:
           python3 - <<'PY'
           import os, select, subprocess, sys, time
 
-          def run_qemu_test(label, extra_args, timeout_s=15):
+          def drain_fd(fd, buf):
+              while True:
+                  try:
+                      chunk = os.read(fd, 4096)
+                      if not chunk:
+                          return False
+                      buf.extend(chunk)
+                  except BlockingIOError:
+                      return True
+
+          def run_qemu_test(label, extra_args, timeout_s=20):
               cmd = [
                   "qemu-system-x86_64",
                   "-display", "none",
@@ -99,21 +109,26 @@ jobs:
                   while time.monotonic() < deadline:
                       r, _, _ = select.select([fd], [], [], 0.15)
                       if r:
-                          chunk = os.read(fd, 4096)
-                          if not chunk:
-                              break
-                          buf.extend(chunk)
+                          alive = drain_fd(fd, buf)
                           text = buf.decode("utf-8", errors="replace")
                           if not sent_cmds and "vesper# " in text:
                               sent_cmds = True
-                              for c in (b"uname\n", b"cpu\n", b"ls\n", b"halt\n"):
-                                  proc.stdin.write(c)
-                                  proc.stdin.flush()
-                                  time.sleep(0.15)
-                          if "Powering off Vesper Microkernel" in text:
+                              for c in (b"uname\r", b"cpu\r", b"ls\r", b"halt\r"):
+                                  try:
+                                      proc.stdin.write(c)
+                                      proc.stdin.flush()
+                                  except BrokenPipeError:
+                                      break
+                                  time.sleep(0.25)
+                                  drain_fd(fd, buf)
+                          if "Powering off Vesper Microkernel" in buf.decode("utf-8", errors="replace"):
                               time.sleep(0.2)
+                              drain_fd(fd, buf)
+                              break
+                          if not alive:
                               break
                       if proc.poll() is not None:
+                          drain_fd(fd, buf)
                           break
               finally:
                   if proc.poll() is None:
@@ -122,11 +137,17 @@ jobs:
                           proc.wait(timeout=3)
                       except subprocess.TimeoutExpired:
                           proc.kill()
+                  drain_fd(fd, buf)
 
               out = buf.decode("utf-8", errors="replace")
               print(out, flush=True)
-              assert "VESPER BARE-METAL MICROKERNEL" in out, f"{label}: missing boot banner"
-              assert "VesperKernel vesper-baremetal" in out, f"{label}: missing uname response"
+              summary = out.replace("\r", "").replace("\n", " | ")[:450]
+              print(f"::notice title={label}::rc={proc.returncode} bytes={len(out)} out={summary}", flush=True)
+              ok_banner = "VESPER BARE-METAL MICROKERNEL" in out
+              ok_uname = "VesperKernel vesper-baremetal" in out
+              if not (ok_banner and ok_uname):
+                  print(f"::error title={label} failed::rc={proc.returncode} banner={ok_banner} uname={ok_uname} out={summary}", flush=True)
+                  sys.exit(1)
               print(f"✓ {label} verified OK!\n", flush=True)
 
           run_qemu_test(
@@ -134,9 +155,13 @@ jobs:
               ["-drive", "format=raw,file=vesper-kernel/out/vesper-baremetal-0.1-x86.img"],
           )
           run_qemu_test(
+              "Multiboot ELF (-kernel)",
+              ["-kernel", "vesper-kernel/out/vesper-kernel.elf"],
+          )
+          run_qemu_test(
               "VirtualBox Bootable CD (.iso)",
               ["-cdrom", "vesper-kernel/out/vesper-baremetal-0.1-x86.iso", "-boot", "d"],
-              timeout_s=20,
+              timeout_s=25,
           )
           PY
 
