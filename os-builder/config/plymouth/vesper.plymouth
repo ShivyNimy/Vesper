@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Vesper Twilight
+Description=Minimalist macOS-inspired twilight boot splash for Vesper OS 1.0
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/vesper
+ScriptFile=/usr/share/plymouth/themes/vesper/vesper.script

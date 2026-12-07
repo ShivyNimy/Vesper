@@ -1,0 +1,30 @@
+# Vesper OS 1.0 "Twilight" — Calamares Branding Descriptor
+---
+componentName: vesper
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 1024px,620px
+windowPlacement: center
+
+strings:
+    productName:         Vesper OS
+    shortProductName:    Vesper
+    version:             1.0 Twilight
+    shortVersion:        1.0
+    versionedName:       Vesper OS 1.0 "Twilight"
+    shortVersionedName:  Vesper 1.0
+    bootloaderEntryName: Vesper OS
+    productUrl:          https://github.com/ShivyNimy/Vesper
+    supportUrl:          https://github.com/ShivyNimy/Vesper/issues
+    knownIssuesUrl:      https://github.com/ShivyNimy/Vesper/issues
+    releaseNotesUrl:     https://github.com/ShivyNimy/Vesper/releases
+
+images:
+    productWallpaper:    "/usr/share/backgrounds/vesper/obsidian-bloom.jpg"
+
+style:
+    sidebarBackground:    "#090c16"
+    sidebarText:          "#e6ebff"
+    sidebarTextSelect:    "#ffffff"
+    sidebarTextHighlight: "#7c8cff"

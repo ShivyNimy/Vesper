@@ -1,0 +1,183 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { WallpaperCanvas } from './components/WallpaperCanvas';
+import { VesperDesktop } from './components/os/VesperDesktop';
+import {
+  DEFAULT_PINNED_SYSTEM,
+  DEFAULT_SHORTCUTS,
+  DEFAULT_WIDGETS,
+  type DesktopSettings,
+} from './components/os/types';
+import { LandingPage } from './components/website/LandingPage';
+import { STORE_CATALOG } from './data/storeCatalog';
+
+const STORAGE_SETTINGS = 'vesper_desktop_settings_v2';
+
+const DEFAULT_PINNED_STORE = STORE_CATALOG.filter((a) => a.defaultInstalled).map((a) => a.slug);
+
+const DEFAULT_SETTINGS: DesktopSettings = {
+  username: 'vesper',
+  displayName: 'Vesper User',
+  hostname: 'twilight',
+  theme: 'dark',
+  wallpaperId: 'obsidian-bloom',
+  customWallpaperUrl: null,
+  accentHex: '#7c8cff',
+  glassBlur: 'medium',
+  reduceMotion: false,
+  uiScale: 1,
+  clock24h: true,
+  dockSize: 46,
+  dockMagnification: true,
+  dockAutoHide: false,
+  pinnedSystemApps: [...DEFAULT_PINNED_SYSTEM],
+  pinnedStoreSlugs: [...DEFAULT_PINNED_STORE],
+  showDesktopIcons: false,
+  desktopItems: ['sys:store', 'sys:finder', 'sys:terminal', 'sys:settings'],
+  widgets: { ...DEFAULT_WIDGETS },
+  lockEnabled: false,
+  lockPasswordHash: '',
+  lockGreeting: 'Welcome back to Twilight',
+  autoLockMinutes: 0,
+  shortcuts: { ...DEFAULT_SHORTCUTS },
+  brightness: 100,
+  volume: 74,
+  wifiEnabled: true,
+  bluetoothEnabled: true,
+  wineBridgeEnabled: true,
+  waydroidEnabled: true,
+};
+
+function mergeSettings(raw: Partial<DesktopSettings> | null): DesktopSettings {
+  if (!raw || typeof raw !== 'object') return DEFAULT_SETTINGS;
+  return {
+    ...DEFAULT_SETTINGS,
+    ...raw,
+    pinnedSystemApps:
+      Array.isArray(raw.pinnedSystemApps) && raw.pinnedSystemApps.length > 0
+        ? raw.pinnedSystemApps
+        : [...DEFAULT_PINNED_SYSTEM],
+    pinnedStoreSlugs: Array.isArray(raw.pinnedStoreSlugs)
+      ? raw.pinnedStoreSlugs
+      : [...DEFAULT_PINNED_STORE],
+    desktopItems: Array.isArray(raw.desktopItems)
+      ? raw.desktopItems
+      : [...DEFAULT_SETTINGS.desktopItems],
+    widgets: {
+      ...DEFAULT_WIDGETS,
+      ...(raw.widgets && typeof raw.widgets === 'object' ? raw.widgets : {}),
+    },
+    shortcuts: {
+      ...DEFAULT_SHORTCUTS,
+      ...(raw.shortcuts && typeof raw.shortcuts === 'object' ? raw.shortcuts : {}),
+    },
+  };
+}
+
+export function App() {
+  const [mode, setMode] = useState<'website' | 'desktop'>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname === '/desktop') {
+      return 'desktop';
+    }
+    return 'website';
+  });
+
+  const [settings, setSettings] = useState<DesktopSettings>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_SETTINGS);
+      if (saved) return mergeSettings(JSON.parse(saved));
+    } catch {
+      /* ignore */
+    }
+    return DEFAULT_SETTINGS;
+  });
+
+  const [desktopLocked, setDesktopLocked] = useState(
+    () => settings.lockEnabled && Boolean(settings.lockPasswordHash)
+  );
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_SETTINGS, JSON.stringify(settings));
+    } catch {
+      /* ignore */
+    }
+  }, [settings]);
+
+  // Apply global glass blur, reduced motion & accent tokens
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.blur = settings.glassBlur;
+    root.dataset.reduceMotion = settings.reduceMotion ? 'true' : 'false';
+    root.style.fontSize = `${Math.round(settings.uiScale * 100)}%`;
+  }, [settings.glassBlur, settings.reduceMotion, settings.uiScale]);
+
+  useEffect(() => {
+    const onPop = () => {
+      setMode(window.location.pathname === '/desktop' ? 'desktop' : 'website');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const updateSettings = useCallback((patch: Partial<DesktopSettings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const enterDesktop = useCallback(() => {
+    if (settings.lockEnabled && settings.lockPasswordHash) {
+      setDesktopLocked(true);
+    }
+    setMode('desktop');
+    try {
+      window.history.pushState({}, '', '/desktop');
+    } catch {
+      /* ignore */
+    }
+  }, [settings.lockEnabled, settings.lockPasswordHash]);
+
+  const returnToLanding = useCallback(() => {
+    setMode('website');
+    try {
+      window.history.pushState({}, '', '/');
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const isDark = settings.theme === 'dark';
+
+  return (
+    <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#04060c]">
+      {/* Persistent crossfading wallpaper shared seamlessly between Website & Live Desktop */}
+      <WallpaperCanvas
+        wallpaperId={settings.wallpaperId}
+        customWallpaperUrl={settings.customWallpaperUrl}
+        brightness={settings.brightness}
+        parallax={mode === 'website' || desktopLocked}
+        dimmed={mode === 'website'}
+        blurred={mode === 'desktop' && desktopLocked}
+        reduceMotion={settings.reduceMotion}
+      />
+
+      {mode === 'website' ? (
+        <LandingPage
+          wallpaperId={settings.wallpaperId}
+          accentHex={settings.accentHex}
+          isDark={isDark}
+          onSelectWallpaper={(id, theme) => updateSettings({ wallpaperId: id, theme })}
+          onEnterDesktop={enterDesktop}
+        />
+      ) : (
+        <VesperDesktop
+          settings={settings}
+          locked={desktopLocked}
+          onLockChange={setDesktopLocked}
+          onUpdateSettings={updateSettings}
+          onReturnToLanding={returnToLanding}
+        />
+      )}
+    </div>
+  );
+}
+
+export default App;
