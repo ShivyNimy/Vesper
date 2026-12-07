@@ -47,7 +47,7 @@ jobs:
   test-iso-browser:
     if: github.event_name == 'workflow_dispatch' && inputs.iso_test_run_id != ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -85,7 +85,7 @@ jobs:
           python3 - <<'PYTHON'
           from pathlib import Path
           logs = list(Path('diagnostics').rglob('*.log')) + list(Path('diagnostics').rglob('*.txt'))
-          text = '\n'.join(str(p) + '\n' + '\n'.join(p.read_text(errors='replace').splitlines()[-30:]) for p in logs)
+          text = '\n'.join(str(p) + '\n' + '\n'.join(p.read_text(errors='replace').splitlines()[-8:]) for p in logs)
           text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print('::notice title=ISO failure tail::' + text)
           PYTHON

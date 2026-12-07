@@ -53,11 +53,16 @@ def type_command(text):
 try:
     # Wait for the live desktop, not just successful QEMU process creation.
     desktop = False
+    selected_boot = False
     for attempt in range(24):
         time.sleep(20)
         assert proc.poll() is None, 'QEMU exited before the desktop appeared'
         text = screenshot('boot')
         print(f'Boot sample {attempt}: {text[:500]!r}', flush=True)
+        if not selected_boot and ('Press ENTER to boot' in text or 'Boot menu' in text):
+            hmp('sendkey ret')
+            selected_boot = True
+            continue
         if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
             desktop = True
             break
