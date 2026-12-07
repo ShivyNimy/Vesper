@@ -93,3 +93,42 @@ sudo bash os-builder/install-vesper-desktop.sh
 Proprietary binaries belonging to Microsoft (official Microsoft Store) and Google (Google Mobile Services / Play Store) cannot legally be redistributed inside a third-party open-source Linux ISO. Vesper OS legally ships and configures the open-source compatibility runtimes — **Flatpak / Flathub**, **Wine 9 + DXVK + Bottles + Proton**, and **Waydroid (Android 13 LXC) + Aurora Store / F-Droid** — under one unified **Vesper Store** interface.
 
 *Not affiliated with Apple Inc., Microsoft Corporation, or Google LLC.*
+
+### Minimal default apps & Chromium
+
+The preview starts with system utilities and a Chromium external shortcut.
+Spotify, WhatsApp and VS Code remain optional Store installs. The one-time v2
+migration removes these former seeded apps; other saved installs are preserved.
+Saved Chrome shortcuts migrate to Chromium, without resetting user installs.
+Preview Store installs are simulations, not native software downloads.
+
+The preview's Chromium dock and Launchpad icons are normal links that open
+https://www.google.com/chrome/ in a new tab, without a launcher panel or
+embedded browser. The preview stays open; no parent-frame navigation is needed. It opens Chrome's official website,
+not the installed Chrome application; websites cannot select your host browser.
+The native Linux browser setup below is unchanged.
+
+Future Debian desktop ISO builds install native Chromium from Debian repositories
+(on amd64 and arm64), with HTTP/HTTPS and HTML system defaults. The Ubuntu desktop
+installer uses Flathub's org.chromium.Chromium instead of Ubuntu's transitional
+Snap package. Existing per-user browser defaults are respected. Google remains
+the search engine; Debian Chromium receives a user-overridable search policy.
+Chrome and Google's APT repository are no longer installed by Vesper setup.
+Previously published ISOs are unchanged until rebuilt; running the installer on
+an existing computer does not uninstall browsers the user already has.
+
+
+### Browser handoff verification
+
+Run `npm test` for migration and navigation unit tests, and `npm run test:e2e`
+for real headless Chromium tests (Linux; the browser is distributed through npm).
+The suite covers Dock, Launchpad, Store, Spotlight, saved home-screen shortcuts,
+mobile, popup-blocked mode and sandboxed iframe behavior, plus core app/route smoke
+checks. Google responses are stubbed: these tests verify navigation, not the
+availability of Google's service on your network.
+
+All Chromium shortcut entry points share one synchronous handoff. The desktop
+shortcut supports single-click and keyboard activation. A denied new tab displays
+an explicit warning and a selectable/copyable URL; it does not claim the browser
+opened. If the surrounding preview forbids popups, only its host can grant that
+permission. Opening the preview standalone or copying the URL is the fallback.

@@ -110,6 +110,7 @@ mkdir -p \
     "${CHROOT_INC}/usr/share/backgrounds/vesper" \
     "${CHROOT_INC}/usr/share/plymouth/themes/vesper"
 
+cp "${SCRIPT_DIR}/config/setup-chromium.sh" "${CHROOT_INC}/usr/share/vesper/setup-chromium.sh"
 cp "${SCRIPT_DIR}/config/os-release" "${CHROOT_INC}/etc/os-release"
 cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
@@ -143,7 +144,10 @@ for wp_dir in "${REPO_ROOT}/public/wallpapers" "${SCRIPT_DIR}/wallpapers"; do
 done
 
 # Custom GRUB2 config + optional standalone bare-metal Vesper microkernel entry
-mkdir -p config/bootloaders/grub-pc config/includes.binary/boot/grub
+# Do not create config/bootloaders/grub-pc unless supplying the COMPLETE
+# live-build template set. An empty directory overrides Debian's templates
+# and causes binary_grub_cfg to fail with "cannot stat .../*".
+mkdir -p config/includes.binary/boot/grub
 cp "${SCRIPT_DIR}/config/grub/grub.cfg" config/includes.binary/boot/grub/grub.cfg
 if [[ "$ARCH" == "amd64" ]]; then
     for kpath in "${REPO_ROOT}/vesper-kernel/out/vesper-kernel.elf" "${REPO_ROOT}/public/downloads/vesper-kernel.elf"; do
@@ -168,6 +172,9 @@ fi
 if command -v flatpak >/dev/null 2>&1; then
     flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
 fi
+
+# Install the real browser, not a custom webview. Fail visibly if installation fails.
+bash /usr/share/vesper/setup-chromium.sh
 
 # Configure SDDM autologin for live user `vesper` on Plasma Wayland
 mkdir -p /etc/sddm.conf.d

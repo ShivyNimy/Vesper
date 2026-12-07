@@ -622,11 +622,21 @@ export function DesktopWidgets({
             return (
               <div
                 key={key}
-                onDoubleClick={launch}
-                onClick={() => {
-                  if (window.innerWidth < 768) launch();
+                tabIndex={0}
+                onKeyDown={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    launch();
+                  }
                 }}
-                title={`${label} (double-click to open)`}
+                onDoubleClick={() => {
+                  if (storeApp?.slug !== 'chromium' && window.innerWidth >= 768) launch();
+                }}
+                onClick={() => {
+                  if (storeApp?.slug === 'chromium' || window.innerWidth < 768) launch();
+                }}
+                title={`${label} (${storeApp?.slug === 'chromium' ? 'click' : 'double-click'} to open)`}
                 className="group relative pointer-events-auto flex flex-col items-center justify-start gap-1.5 p-1.5 rounded-2xl hover:bg-white/12 active:scale-95 transition cursor-pointer select-none"
               >
                 <button

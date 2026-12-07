@@ -55,7 +55,7 @@ export function Dock({
   const sheenRef = useRef<HTMLDivElement>(null);
   const rimGlowRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Array<HTMLDivElement | null>>([]);
-  const btnRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const btnRefs = useRef<Array<HTMLButtonElement | HTMLAnchorElement | null>>([]);
   const haloRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const restCentersRef = useRef<number[]>([]);
   const springsRef = useRef<SpringState[]>([]);
@@ -495,6 +495,7 @@ export function Dock({
           const key = `app-${app.slug}`;
           const hovered = hoveredKey === key;
           const glow = `${app.gradient[1]}99`;
+          const Shortcut = app.slug === 'chromium' ? 'a' : 'button';
           return (
             <div
               key={app.slug}
@@ -536,13 +537,22 @@ export function Dock({
                 className="pointer-events-none absolute -bottom-1.5 w-14 h-7 rounded-full blur-md opacity-0 will-change-transform"
               />
 
-              <button
-                ref={(el) => {
+              <Shortcut
+                ref={(el: HTMLButtonElement | HTMLAnchorElement | null) => {
                   btnRefs.current[idx] = el;
                 }}
-                type="button"
+                type={app.slug === 'chromium' ? undefined : 'button'}
+                href={app.slug === 'chromium' ? 'https://www.google.com/chrome/' : undefined}
+                target={app.slug === 'chromium' ? '_blank' : undefined}
+                rel={app.slug === 'chromium' ? 'noopener noreferrer' : undefined}
+                title={app.slug === 'chromium' ? 'Open Chrome website in a new tab' : app.name}
                 aria-label={app.name}
-                onClick={() => {
+                onClick={(event: React.MouseEvent) => {
+                  if (app.slug === 'chromium') {
+                    // Preserve native modified clicks / context-menu link behavior.
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                    event.preventDefault();
+                  }
                   kickBounce(idx, key);
                   onOpenStoreApp(app.slug);
                 }}
@@ -556,7 +566,7 @@ export function Dock({
                   />
                 )}
                 <StoreAppSquircle app={app} size={iconSize} showLayerDot />
-              </button>
+              </Shortcut>
 
               <span
                 style={{

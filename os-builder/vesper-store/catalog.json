@@ -75,18 +75,18 @@
     "popular": true
   },
   {
-    "slug": "chrome",
-    "id": "com.google.Chrome",
-    "name": "Google Chrome",
-    "developer": "Google LLC",
+    "slug": "chromium",
+    "id": "org.chromium.Chromium",
+    "name": "Chromium",
+    "developer": "The Chromium Project",
     "layer": "linux",
     "source_label": "Flathub · Native",
     "backend": "flatpak",
-    "install_ref": "com.google.Chrome",
+    "install_ref": "org.chromium.Chromium",
     "category": "Browsers",
     "size": "315 MB",
     "rating": 4.7,
-    "tagline": "Fast web browser with Google profile sync.",
+    "tagline": "Open-source web browser with Google Search.",
     "popular": true
   },
   {

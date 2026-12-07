@@ -66,7 +66,7 @@ const RAW_APPS: CompactAppTuple[] = [
     '1.96.2', '385 MB', 4.9, '182K', 'Native', 'VS', '#0066b8', '#23a6f0',
     'Code editor with IntelliSense, Git & extensions.',
     ['Wayland HiDPI rendering', 'Integrated zsh terminal', 'Built-in Git diff', 'Remote SSH & Docker'],
-    { popular: true, defaultInstalled: true },
+    { popular: true },
   ],
   [
     'blender', 'org.blender.Blender', 'Blender 4.3', 'Blender Foundation', 'linux', 'flatpak', 'Creative',
@@ -80,7 +80,7 @@ const RAW_APPS: CompactAppTuple[] = [
     '1.2.52', '198 MB', 4.8, '420K', 'Native', 'SP', '#14833b', '#1ed760',
     'Stream millions of tracks, playlists & podcasts.',
     ['PipeWire Hi-Res audio', 'Island Now Playing', 'Offline sync', 'Spotify Connect'],
-    { popular: true, defaultInstalled: true },
+    { popular: true },
   ],
   [
     'steam', 'com.valvesoftware.Steam', 'Steam + Proton', 'Valve Corporation', 'linux', 'proton', 'Gaming',
@@ -97,11 +97,11 @@ const RAW_APPS: CompactAppTuple[] = [
     { popular: true },
   ],
   [
-    'chrome', 'com.google.Chrome', 'Google Chrome', 'Google LLC', 'linux', 'flatpak', 'Browsers',
-    '131.0', '315 MB', 4.7, '890K', 'Native', 'GC', '#1a73e8', '#34a853',
-    'Fast web browser with Google profile sync.',
+    'chromium', 'org.chromium.Chromium', 'Chromium', 'The Chromium Project', 'linux', 'flatpak', 'Browsers',
+    'Stable', 'Varies', 4.7, '890K', 'Native', 'CR', '#1967d2', '#8ab4f8',
+    'Open-source web browser with Google Search.',
     ['Wayland GPU acceleration', 'Tab groups & profiles', 'WebGPU ready', 'Extension store'],
-    { popular: true },
+    { popular: true, defaultInstalled: true },
   ],
   [
     'firefox', 'org.mozilla.firefox', 'Firefox', 'Mozilla Foundation', 'linux', 'flatpak', 'Browsers',
@@ -376,7 +376,7 @@ const RAW_APPS: CompactAppTuple[] = [
     '2.25.3', '88 MB', 4.8, '1.8M', 'Platinum', 'WA', '#128c7e', '#25d366',
     'Private messaging, voice & HD video calls.',
     ['End-to-end encrypted', 'Shared clipboard & files', 'HD voice & video', 'Multi-window portrait'],
-    { popular: true, defaultInstalled: true },
+    { popular: true },
   ],
   [
     'instagram', 'com.instagram.android', 'Instagram', 'Meta Platforms', 'android', 'waydroid', 'Social',

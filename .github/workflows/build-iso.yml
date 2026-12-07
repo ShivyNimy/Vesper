@@ -3,6 +3,11 @@ name: Build Vesper OS (Bootable ISO & Bare-Metal Kernel)
 on:
   workflow_dispatch:
     inputs:
+      inspect_run_id:
+        description: "Diagnostics only: prior run ID whose ISO log should be inspected"
+        required: false
+        default: ""
+        type: string
       arch:
         description: "Target CPU architecture for full Desktop ISO"
         required: true
@@ -27,9 +32,28 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
+  inspect-iso:
+    if: github.event_name == 'workflow_dispatch' && inputs.inspect_run_id != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-iso-build-log
+          run-id: ${{ inputs.inspect_run_id }}
+          github-token: ${{ github.token }}
+          path: diagnostics
+      - run: |
+          python3 - <<'PYTHON'
+          from pathlib import Path
+          text = '\n'.join(Path('diagnostics/iso-build.log').read_text(errors='replace').splitlines()[-65:])
+          text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+          print('::notice title=ISO failure tail::' + text)
+          PYTHON
   build-baremetal-kernel:
+    if: inputs.inspect_run_id == '' || github.event_name != 'workflow_dispatch'
     name: Build & QEMU-Boot Vesper Bare-Metal Kernel (.img + .iso)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -201,9 +225,28 @@ jobs:
             public/downloads/vesper-pkg
             public/downloads/SHA256SUMS.txt
 
+  test-native-browser:
+    if: inputs.inspect_run_id == '' || github.event_name != 'workflow_dispatch'
+    name: Test real Debian Chromium rendering
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and run the native browser in Debian
+        run: |
+          mkdir -p browser-test-results
+          docker run --rm -v "$PWD:/workspace" -w /workspace debian:bookworm \
+            bash os-builder/tests/native-browser.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-chromium-test
+          path: browser-test-results/
+          retention-days: 7
+
   build-iso:
     name: Build Standalone Vesper OS 1.0 Desktop ISO
-    needs: build-baremetal-kernel
+    needs: [build-baremetal-kernel, test-native-browser]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.build_full_iso == true || github.event_name != 'workflow_dispatch'
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
@@ -233,12 +276,24 @@ jobs:
         env:
           TARGET_ARCH: ${{ inputs.arch || 'amd64' }}
         run: |
+          set -euo pipefail
+          # Expose the failure tail through check annotations as well as artifacts.
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then tail -n 8 iso-build.log | while IFS= read -r line; do line="${line//\%/\%25}"; printf "::error title=ISO build::%s\n" "$line"; done; fi' EXIT
+          exec > >(tee iso-build.log) 2>&1
           docker build -t vesper-iso-builder ./os-builder
           docker run --rm --privileged \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace/os-builder \
             vesper-iso-builder "${TARGET_ARCH}"
           ls -lh os-builder/out/
+
+      - name: Preserve ISO build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-iso-build-log
+          path: iso-build.log
+          retention-days: 7
 
       - name: Upload Desktop ISO artifact
         uses: actions/upload-artifact@v4

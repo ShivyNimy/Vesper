@@ -69,6 +69,9 @@ if [[ -d "${SCRIPT_DIR}/wallpapers" ]]; then
     cp -f "${SCRIPT_DIR}/wallpapers/"*.jpg /usr/share/backgrounds/vesper/ 2>/dev/null || true
 fi
 
+install_file "config/setup-chromium.sh" "/usr/share/vesper/setup-chromium.sh" 0755
+bash /usr/share/vesper/setup-chromium.sh
+
 log "Enabling Flatpak / Flathub..."
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
 

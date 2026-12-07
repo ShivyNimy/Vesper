@@ -330,7 +330,7 @@ function BrandGlyph({ slug, category }: { slug: string; category: StoreApp['cate
           <circle cx="20.7" cy="20" r="3.2" fill="white" />
         </svg>
       );
-    case 'chrome':
+    case 'chromium':
       return (
         <svg viewBox="0 0 32 32" className="w-[62%] h-[62%]" fill="none">
           <circle cx="16" cy="16" r="10.2" stroke="white" strokeWidth="2.3" />

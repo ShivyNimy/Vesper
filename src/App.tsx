@@ -68,10 +68,10 @@ function mergeSettings(raw: Partial<DesktopSettings> | null): DesktopSettings {
         ? raw.pinnedSystemApps
         : [...DEFAULT_PINNED_SYSTEM],
     pinnedStoreSlugs: Array.isArray(raw.pinnedStoreSlugs)
-      ? raw.pinnedStoreSlugs
+      ? [...new Set(['chromium', ...raw.pinnedStoreSlugs.map(s => s === 'chrome' ? 'chromium' : s)])]
       : [...DEFAULT_PINNED_STORE],
     desktopItems: Array.isArray(raw.desktopItems)
-      ? raw.desktopItems
+      ? raw.desktopItems.map(s => s === 'app:chrome' ? 'app:chromium' : s)
       : [...DEFAULT_SETTINGS.desktopItems],
     widgets: {
       ...DEFAULT_WIDGETS,
