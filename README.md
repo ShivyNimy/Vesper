@@ -1,6 +1,37 @@
 # Vesper OS 1.0 “Twilight”
 
-A Debian-based Linux operating system sculpted with **macOS-grade design**, paired with an official flagship website, an **interactive in-browser Live Desktop OS**, the unified **Vesper Store** (Linux + Microsoft Store/Windows + Play Store/Android), and a **real Debian 12 `live-build` ISO toolchain**.
+A Debian-based Linux operating system sculpted with **macOS-grade design**, paired with an official flagship website, an **interactive in-browser Live Desktop OS**, the unified **Vesper Store** (102 apps across Linux + Windows + Android), a **real Debian 12 `live-build` ISO toolchain**, and a **freestanding x86-32 bare-metal microkernel (`0.1-alpha`)**.
+
+---
+
+## Direct OS File Download URLs
+
+- **All-Devices Single Web Page:** open `/download` on the Vesper OS website (auto-detects your device, includes Windows, Linux, Apple Silicon Mac, Intel Mac, Raspberry Pi / ARM64, Virtual Machines, Legacy Bare-Metal x86, and Android / iOS / Chromebook links + SHA-256 verification).
+- **Browse All OS Files on GitHub:** **https://github.com/ShivyNimy/Vesper/tree/main/public/downloads**
+
+| File | Size | Direct Download URL |
+| :--- | :--- | :--- |
+| **Desktop ISO Builder Kit** (`.tar.gz`) | 316.4 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-os-1.0-builder-kit.tar.gz |
+| **Bare-Metal x86 BIOS Image** (`.img`) | 1.41 MB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-baremetal-0.1-x86.img |
+| **Multiboot Kernel ELF** (`.elf`) | 21.4 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-kernel.elf |
+| **Linux Quick Installer** (`.sh`) | 3.8 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/install-vesper-desktop.sh |
+| **Unified CLI Manager** (`vesper-pkg`) | 18.1 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-pkg |
+| **SHA-256 Manifest** (`SHA256SUMS.txt`) | 447 B | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/SHA256SUMS.txt |
+| **Full Repository Archive** (`.zip`) | Source | https://github.com/ShivyNimy/Vesper/archive/refs/heads/main.zip |
+
+- **Cloud `.iso` Builder (GitHub Actions):** https://github.com/ShivyNimy/Vesper/actions/workflows/build-iso.yml
+- **GitHub Releases:** https://github.com/ShivyNimy/Vesper/releases
+
+Download & verify all artifacts in one command:
+
+```bash
+for f in vesper-os-1.0-builder-kit.tar.gz vesper-baremetal-0.1-x86.img vesper-kernel.elf install-vesper-desktop.sh vesper-pkg SHA256SUMS.txt; do
+  curl -fsSLO "https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/${f}"
+done
+sha256sum -c SHA256SUMS.txt
+```
+
+> **Note:** When deployed with a custom host/CDN, you can override the generated download mirror base URL via `VESPER_DOWNLOAD_BASE_URL=https://your-host/downloads npm run build`. Full standalone ~2.8 GB bootable Debian 12 `.iso` images are compiled via Docker (`os-builder/`) or the GitHub Actions workflow above.
 
 ---
 

@@ -7,8 +7,19 @@ import {
   DEFAULT_WIDGETS,
   type DesktopSettings,
 } from './components/os/types';
+import { DownloadsPage } from './components/website/DownloadsPage';
 import { LandingPage } from './components/website/LandingPage';
 import { STORE_CATALOG } from './data/storeCatalog';
+
+type AppMode = 'website' | 'desktop' | 'downloads';
+
+function resolveModeFromPath(pathname: string): AppMode {
+  if (pathname === '/desktop') return 'desktop';
+  if (pathname === '/download' || pathname === '/downloads' || pathname === '/downloads/') {
+    return 'downloads';
+  }
+  return 'website';
+}
 
 const STORAGE_SETTINGS = 'vesper_desktop_settings_v2';
 
@@ -91,9 +102,9 @@ function mergeSettings(raw: Partial<DesktopSettings> | null): DesktopSettings {
 }
 
 export function App() {
-  const [mode, setMode] = useState<'website' | 'desktop'>(() => {
-    if (typeof window !== 'undefined' && window.location.pathname === '/desktop') {
-      return 'desktop';
+  const [mode, setMode] = useState<AppMode>(() => {
+    if (typeof window !== 'undefined') {
+      return resolveModeFromPath(window.location.pathname);
     }
     return 'website';
   });
@@ -130,7 +141,7 @@ export function App() {
 
   useEffect(() => {
     const onPop = () => {
-      setMode(window.location.pathname === '/desktop' ? 'desktop' : 'website');
+      setMode(resolveModeFromPath(window.location.pathname));
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -152,6 +163,15 @@ export function App() {
     }
   }, [settings.lockEnabled, settings.lockPasswordHash]);
 
+  const openDownloadsPage = useCallback(() => {
+    setMode('downloads');
+    try {
+      window.history.pushState({}, '', '/download');
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
   const returnToLanding = useCallback(() => {
     setMode('website');
     try {
@@ -165,13 +185,13 @@ export function App() {
 
   return (
     <div className="relative h-[100dvh] w-screen overflow-hidden bg-[#04060c]">
-      {/* Persistent crossfading wallpaper shared seamlessly between Website & Live Desktop */}
+      {/* Persistent crossfading wallpaper shared seamlessly across Website, Downloads & Live Desktop */}
       <WallpaperCanvas
         wallpaperId={settings.wallpaperId}
         customWallpaperUrl={settings.customWallpaperUrl}
         brightness={settings.brightness}
         parallax={mode === 'website' || desktopLocked}
-        dimmed={mode === 'website'}
+        dimmed={mode === 'website' || mode === 'downloads'}
         blurred={mode === 'desktop' && desktopLocked}
         reduceMotion={settings.reduceMotion}
       />
@@ -183,6 +203,15 @@ export function App() {
           isDark={isDark}
           onSelectWallpaper={(id, theme) => updateSettings({ wallpaperId: id, theme })}
           onEnterDesktop={enterDesktop}
+          onOpenDownloads={openDownloadsPage}
+        />
+      ) : mode === 'downloads' ? (
+        <DownloadsPage
+          accentHex={settings.accentHex}
+          isDark={isDark}
+          onToggleTheme={() => updateSettings({ theme: isDark ? 'light' : 'dark' })}
+          onBackHome={returnToLanding}
+          onEnterDesktop={enterDesktop}
         />
       ) : (
         <VesperDesktop
@@ -191,6 +220,7 @@ export function App() {
           onLockChange={setDesktopLocked}
           onUpdateSettings={updateSettings}
           onReturnToLanding={returnToLanding}
+          onOpenDownloads={openDownloadsPage}
         />
       )}
     </div>

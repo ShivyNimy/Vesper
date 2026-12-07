@@ -37,6 +37,7 @@ interface VesperDesktopProps {
   onLockChange: (locked: boolean) => void;
   onUpdateSettings: (patch: Partial<DesktopSettings>) => void;
   onReturnToLanding: () => void;
+  onOpenDownloads?: () => void;
 }
 
 export function VesperDesktop({
@@ -45,6 +46,7 @@ export function VesperDesktop({
   onLockChange,
   onUpdateSettings,
   onReturnToLanding,
+  onOpenDownloads,
 }: VesperDesktopProps) {
   const [fs, setFs] = useState<FsNode>(() => createInitialFs());
   const [installedSlugs, setInstalledSlugs] = useState<string[]>(() => {
@@ -783,7 +785,12 @@ export function VesperDesktop({
       />
 
       {/* Minimal Download Sheet */}
-      <DownloadModal open={downloadOpen} isDark={isDark} onClose={() => setDownloadOpen(false)} />
+      <DownloadModal
+        open={downloadOpen}
+        isDark={isDark}
+        onClose={() => setDownloadOpen(false)}
+        onOpenAllDevices={onOpenDownloads}
+      />
       </div>
 
       {/* Frosted Password Lock Screen Overlay */}

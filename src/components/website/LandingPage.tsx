@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, Download } from 'lucide-react';
 import { WALLPAPERS } from '../../data/wallpapers';
-import { DownloadModal } from './DownloadModal';
 
 interface LandingPageProps {
   wallpaperId: string;
@@ -9,6 +8,7 @@ interface LandingPageProps {
   isDark: boolean;
   onSelectWallpaper: (id: string, theme: 'dark' | 'light') => void;
   onEnterDesktop: () => void;
+  onOpenDownloads: () => void;
 }
 
 export function LandingPage({
@@ -17,8 +17,8 @@ export function LandingPage({
   isDark,
   onSelectWallpaper,
   onEnterDesktop,
+  onOpenDownloads,
 }: LandingPageProps) {
-  const [downloadOpen, setDownloadOpen] = useState(false);
   const [exiting, setExiting] = useState(false);
 
   const handleEnter = () => {
@@ -53,14 +53,26 @@ export function LandingPage({
           <span className="text-[10.5px] opacity-45 font-medium tabular-nums">1.0</span>
         </div>
 
-        <a
-          href="https://github.com/ShivyNimy/Vesper"
-          target="_blank"
-          rel="noreferrer"
-          className={`vesper-brand-pill px-4 py-2 rounded-full text-[12px] font-medium opacity-80 hover:opacity-100 transition-all duration-300 hover:scale-[1.03] ${pillClass}`}
-        >
-          GitHub
-        </a>
+        <div className="flex items-center gap-2">
+          <a
+            href="/download"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenDownloads();
+            }}
+            className={`vesper-brand-pill px-4 py-2 rounded-full text-[12px] font-medium opacity-85 hover:opacity-100 transition-all duration-300 hover:scale-[1.03] ${pillClass}`}
+          >
+            All Downloads
+          </a>
+          <a
+            href="https://github.com/ShivyNimy/Vesper"
+            target="_blank"
+            rel="noreferrer"
+            className={`vesper-brand-pill px-4 py-2 rounded-full text-[12px] font-medium opacity-80 hover:opacity-100 transition-all duration-300 hover:scale-[1.03] ${pillClass}`}
+          >
+            GitHub
+          </a>
+        </div>
       </header>
 
       {/* Clean serene hero floating over the wallpaper */}
@@ -108,15 +120,18 @@ export function LandingPage({
             <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
           </button>
 
-          <button
-            type="button"
-            onClick={() => setDownloadOpen(true)}
+          <a
+            href="/download"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenDownloads();
+            }}
             className={`vesper-brand-pill inline-flex items-center gap-2 px-6 py-3.5 rounded-full text-[14px] font-medium transition-all duration-300 hover:scale-[1.04] active:scale-[0.97] cursor-pointer ${pillClass}`}
             style={{ transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)' }}
           >
             <Download className="w-4 h-4 opacity-85" />
             Download OS
-          </button>
+          </a>
         </div>
       </main>
 
@@ -152,8 +167,6 @@ export function LandingPage({
           })}
         </div>
       </footer>
-
-      <DownloadModal open={downloadOpen} isDark={isDark} onClose={() => setDownloadOpen(false)} />
     </div>
   );
 }
