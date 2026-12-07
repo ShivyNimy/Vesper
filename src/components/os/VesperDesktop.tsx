@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Home, Image as ImageIcon, LayoutGrid, Lock, Settings, Store, Terminal } from 'lucide-react';
+import { Home, Image as ImageIcon, LayoutGrid, Lock, RotateCcw, Settings, Store, Terminal } from 'lucide-react';
 import { STORE_CATALOG, getAppBySlug, type StoreApp } from '../../data/storeCatalog';
 import { createInitialFs, type FsNode } from '../../data/virtualFs';
 import { WALLPAPERS } from '../../data/wallpapers';
@@ -87,9 +87,44 @@ export function VesperDesktop({
       );
     };
     syncClock();
-    const id = window.setInterval(syncClock, 5000);
+    const id = window.setInterval(syncClock, 1000);
     return () => window.clearInterval(id);
   }, [settings.clock24h]);
+
+  // Close transient popovers/overlays immediately whenever the screen locks
+  useEffect(() => {
+    if (locked) {
+      setControlCenterOpen(false);
+      setSpotlightOpen(false);
+      setLaunchpadOpen(false);
+      setDownloadOpen(false);
+      setContextMenu(null);
+      setSnapPreview(null);
+    }
+  }, [locked]);
+
+  // Keep open windows inside viewport bounds when browser is resized or rotated
+  useEffect(() => {
+    const onResize = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      setWindows((prev) =>
+        prev.map((w) => {
+          if (w.maximized) return w;
+          const maxW = Math.max(w.minWidth, vw - 24);
+          const maxH = Math.max(w.minHeight, vh - 156);
+          const width = Math.min(w.width, maxW);
+          const height = Math.min(w.height, maxH);
+          const x = Math.max(8, Math.min(Math.max(8, vw - width - 8), w.x));
+          const y = Math.max(58, Math.min(Math.max(58, vh - height - 98), w.y));
+          if (x === w.x && y === w.y && width === w.width && height === w.height) return w;
+          return { ...w, x, y, width, height };
+        })
+      );
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   // Auto-lock inactivity timer (when configured in Settings → Password & Lock)
   useEffect(() => {
@@ -118,10 +153,20 @@ export function VesperDesktop({
   }, [installedSlugs]);
 
   const focusWindow = useCallback((id: string) => {
-    const nextZ = ++zCounter.current;
-    setWindows((prev) =>
-      prev.map((w) => (w.id === id ? { ...w, zIndex: nextZ, minimized: false, minimizing: false } : w))
-    );
+    setWindows((prev) => {
+      const ordered = [...prev].sort((a, b) => a.zIndex - b.zIndex);
+      const target = ordered.find((w) => w.id === id);
+      if (!target) return prev;
+      const rest = ordered.filter((w) => w.id !== id);
+      const reindexed = [...rest, target];
+      zCounter.current = 20 + reindexed.length;
+      const zMap = new Map(reindexed.map((w, idx) => [w.id, 20 + idx]));
+      return prev.map((w) =>
+        w.id === id
+          ? { ...w, zIndex: zMap.get(w.id) ?? 20, minimized: false, minimizing: false }
+          : { ...w, zIndex: zMap.get(w.id) ?? w.zIndex }
+      );
+    });
   }, []);
 
   const openSystemApp = useCallback(
@@ -436,21 +481,37 @@ export function VesperDesktop({
     }
   };
 
+  const hasCustomWidgetPos =
+    Boolean(settings.widgets.positions) &&
+    Object.keys(settings.widgets.positions ?? {}).length > 0;
+
   return (
     <div
       data-desktop-bg
       onContextMenu={(e) => {
+        if (locked) return;
         if ((e.target as HTMLElement).dataset.desktopBg !== undefined) {
           e.preventDefault();
+          const menuH = hasCustomWidgetPos ? 330 : 292;
           setContextMenu({
-            x: Math.min(e.clientX, window.innerWidth - 220),
-            y: Math.min(e.clientY, window.innerHeight - 290),
+            x: Math.max(12, Math.min(e.clientX, window.innerWidth - 220)),
+            y: Math.max(58, Math.min(e.clientY, window.innerHeight - menuH)),
           });
         }
       }}
       onClick={() => contextMenu && setContextMenu(null)}
       className="relative z-10 h-full w-full overflow-hidden select-none"
     >
+      {/* Desktop Chrome Layer — cleanly hidden when LockScreen is active so zero UI overlaps */}
+      <div
+        data-desktop-bg
+        aria-hidden={locked}
+        className={`relative h-full w-full transition-opacity duration-200 ${
+          locked
+            ? 'opacity-0 invisible pointer-events-none'
+            : 'opacity-100 visible pointer-events-auto'
+        }`}
+      >
       {/* Floating Tri-Capsule Top Island */}
       <TopIsland
         activeAppTitle={activeWindow ? activeWindow.title : null}
@@ -612,6 +673,12 @@ export function VesperDesktop({
                     isDark={isDark}
                     wineEnabled={settings.wineBridgeEnabled}
                     waydroidEnabled={settings.waydroidEnabled}
+                    fs={fs}
+                    installedSlugs={installedSlugs}
+                    onUpdateFs={setFs}
+                    onInstallApp={handleInstallApp}
+                    onOpenStoreApp={openStoreApp}
+                    onOpenSystemApp={openSystemApp}
                     onEnableLayer={(layer) =>
                       onUpdateSettings(
                         layer === 'windows' ? { wineBridgeEnabled: true } : { waydroidEnabled: true }
@@ -651,6 +718,20 @@ export function VesperDesktop({
               icon: LayoutGrid,
               fn: () => openSystemApp('settings', { section: 'widgets' }),
             },
+            ...(hasCustomWidgetPos
+              ? [
+                  {
+                    label: 'Reset Widget Positions',
+                    icon: RotateCcw,
+                    fn: () => {
+                      onUpdateSettings({
+                        widgets: { ...settings.widgets, positions: {} },
+                      });
+                      showNotice('Widget positions reset');
+                    },
+                  },
+                ]
+              : []),
             {
               label: settings.showDesktopIcons ? 'Hide Home Icons' : 'Show Home Icons',
               icon: Home,
@@ -694,6 +775,7 @@ export function VesperDesktop({
       {/* Floating Glass App Drawer */}
       <Launchpad
         open={launchpadOpen}
+        isDark={isDark}
         installedStoreApps={installedStoreApps}
         onClose={() => setLaunchpadOpen(false)}
         onOpenSystemApp={(id) => openSystemApp(id)}
@@ -702,6 +784,7 @@ export function VesperDesktop({
 
       {/* Minimal Download Sheet */}
       <DownloadModal open={downloadOpen} isDark={isDark} onClose={() => setDownloadOpen(false)} />
+      </div>
 
       {/* Frosted Password Lock Screen Overlay */}
       {locked && (

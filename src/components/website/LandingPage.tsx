@@ -73,7 +73,11 @@ export function LandingPage({
         </p>
 
         <h1
-          className={`text-5xl sm:text-7xl md:text-[88px] font-semibold tracking-[-0.048em] leading-[0.96] anim-fade-up drop-shadow-[0_14px_44px_rgba(0,0,0,0.42)] ${textMain}`}
+          className={`text-5xl sm:text-7xl md:text-[88px] font-semibold tracking-[-0.048em] leading-[0.96] anim-fade-up ${
+            isDark
+              ? 'drop-shadow-[0_14px_44px_rgba(0,0,0,0.42)]'
+              : 'drop-shadow-[0_8px_24px_rgba(255,255,255,0.65)]'
+          } ${textMain}`}
           style={{ animationDelay: '110ms' }}
         >
           Vesper OS

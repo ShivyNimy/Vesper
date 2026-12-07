@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { OSWindow } from './types';
 
 export type SnapZone = 'left' | 'right' | 'top' | null;
@@ -42,14 +42,24 @@ export function WindowFrame({
   children,
 }: WindowFrameProps) {
   const frameRef = useRef<HTMLDivElement>(null);
+  const [isCompactViewport, setIsCompactViewport] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth < 640
+  );
+
+  useEffect(() => {
+    const onResize = () => setIsCompactViewport(window.innerWidth < 640);
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
 
   if (win.minimized && !win.minimizing) return null;
 
   const startDrag = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button, input, select, textarea, a, [data-no-drag]')) return;
-    if (e.button !== 0) return;
+    if (e.button !== 0 || isCompactViewport) return;
     e.preventDefault();
     onFocus(win.id);
+    document.body.classList.add('vesper-dragging');
 
     const startX = e.clientX;
     const startY = e.clientY;
@@ -106,8 +116,10 @@ export function WindowFrame({
     const onUp = () => {
       if (raf) cancelAnimationFrame(raf);
       if (frameRef.current) frameRef.current.style.transform = '';
+      document.body.classList.remove('vesper-dragging');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
 
       onSnapPreview(null);
       if (activeSnap) {
@@ -119,13 +131,15 @@ export function WindowFrame({
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
   const startResize = (dir: string) => (e: React.PointerEvent<HTMLDivElement>) => {
-    if (win.maximized) return;
+    if (win.maximized || isCompactViewport) return;
     e.preventDefault();
     e.stopPropagation();
     onFocus(win.id);
+    document.body.classList.add('vesper-dragging');
 
     const startX = e.clientX;
     const startY = e.clientY;
@@ -166,15 +180,17 @@ export function WindowFrame({
     const onUp = () => {
       if (raf) cancelAnimationFrame(raf);
       if (pending) onMoveResize(win.id, pending);
+      document.body.classList.remove('vesper-dragging');
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
   };
 
-  const isCompactViewport = typeof window !== 'undefined' && window.innerWidth < 640;
   const fillViewport = win.maximized || isCompactViewport;
 
   const boundsTransition = win.animatingBounds
@@ -186,7 +202,7 @@ export function WindowFrame({
         left: isCompactViewport ? 6 : 12,
         top: TOP_SAFE - (isCompactViewport ? 4 : 0),
         width: isCompactViewport ? 'calc(100vw - 12px)' : 'calc(100vw - 24px)',
-        height: `calc(100vh - ${(isCompactViewport ? TOP_SAFE + 82 : TOP_SAFE + BOTTOM_SAFE)}px)`,
+        height: `calc(100dvh - ${(isCompactViewport ? TOP_SAFE + 82 : TOP_SAFE + BOTTOM_SAFE)}px)`,
         zIndex: win.zIndex,
         transition: boundsTransition,
       }
@@ -224,7 +240,7 @@ export function WindowFrame({
       <div
         onPointerDown={startDrag}
         onDoubleClick={() => onToggleMaximize(win.id)}
-        className={`h-[44px] shrink-0 flex items-center justify-between px-4 select-none touch-none cursor-grab active:cursor-grabbing border-b ${
+        className={`relative z-30 h-[44px] shrink-0 flex items-center justify-between px-4 select-none touch-none cursor-grab active:cursor-grabbing border-b ${
           isDark ? 'border-white/[0.07]' : 'border-slate-900/[0.06]'
         }`}
       >
@@ -365,7 +381,7 @@ export function WindowFrame({
       <div className="flex-1 min-h-0 flex flex-col overflow-hidden relative">{children}</div>
 
       {/* 8-edge Resize Handles */}
-      {!win.maximized && (
+      {!fillViewport && (
         <>
           <div onPointerDown={startResize('n')} className="absolute top-0 inset-x-3 h-1.5 cursor-ns-resize z-20" />
           <div onPointerDown={startResize('s')} className="absolute bottom-0 inset-x-3 h-2 cursor-ns-resize z-20" />

@@ -467,7 +467,9 @@ export function Dock({
                     : state === 'minimized'
                     ? 'w-2 opacity-75'
                     : hovered
-                    ? 'w-1.5 opacity-45 !bg-white/60'
+                    ? isDark
+                      ? 'w-1.5 opacity-45 !bg-white/60'
+                      : 'w-1.5 opacity-45 !bg-slate-900/50'
                     : 'w-0 opacity-0'
                 }`}
               />
@@ -574,7 +576,9 @@ export function Dock({
                     : state === 'minimized'
                     ? 'w-2 opacity-75'
                     : hovered
-                    ? 'w-1.5 opacity-45 !bg-white/60'
+                    ? isDark
+                      ? 'w-1.5 opacity-45 !bg-white/60'
+                      : 'w-1.5 opacity-45 !bg-slate-900/50'
                     : 'w-0 opacity-0'
                 }`}
               />

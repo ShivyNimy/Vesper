@@ -51,7 +51,7 @@ export function WallpaperCanvas({
       currentX += (targetX - currentX) * 0.06;
       currentY += (targetY - currentY) * 0.06;
       if (layerRef.current) {
-        const s = blurred ? 1.08 : 1.045;
+        const s = blurred ? 1.14 : 1.045;
         layerRef.current.style.transform = `translate3d(${currentX.toFixed(2)}px, ${currentY.toFixed(2)}px, 0px) scale(${s})`;
       }
       raf = requestAnimationFrame(tick);
@@ -73,18 +73,27 @@ export function WallpaperCanvas({
       data-desktop-bg
       className="fixed inset-0 z-0 overflow-hidden bg-[#04060c] pointer-events-none select-none"
       style={{
-        filter: `brightness(${brightness / 100})${blurred ? ' blur(18px)' : ''}`,
+        filter: `brightness(${brightness / 100})`,
         transition: reduceMotion
           ? 'none'
-          : 'filter 420ms cubic-bezier(0.22, 1, 0.36, 1)',
+          : 'filter 320ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <div
         ref={layerRef}
         className="absolute inset-0 will-change-transform"
         style={{
-          transform: parallax ? 'translate3d(0,0,0) scale(1.045)' : 'translate3d(0,0,0) scale(1.01)',
-          transition: parallax || reduceMotion ? undefined : 'transform 700ms cubic-bezier(0.16, 1, 0.3, 1)',
+          filter: blurred ? 'blur(20px)' : 'none',
+          transform: blurred
+            ? 'translate3d(0,0,0) scale(1.14)'
+            : parallax
+            ? 'translate3d(0,0,0) scale(1.045)'
+            : 'translate3d(0,0,0) scale(1.01)',
+          transition: reduceMotion
+            ? 'none'
+            : parallax
+            ? 'filter 420ms cubic-bezier(0.22, 1, 0.36, 1)'
+            : 'transform 700ms cubic-bezier(0.16, 1, 0.3, 1), filter 420ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
         {WALLPAPERS.map((wp) => {

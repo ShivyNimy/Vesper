@@ -278,6 +278,11 @@
   animation: eqPulse 680ms ease-in-out infinite;
 }
 
+/* Prevent embedded iframes from stealing pointer events during window/widget drag or resize */
+body.vesper-dragging iframe {
+  pointer-events: none !important;
+}
+
 @keyframes vesperShake {
   0%, 100% { transform: translate3d(0, 0, 0); }
   18% { transform: translate3d(-10px, 0, 0); }

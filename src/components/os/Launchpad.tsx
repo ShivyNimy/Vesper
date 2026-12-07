@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import type { StoreApp } from '../../data/storeCatalog';
 import { StoreAppSquircle, SystemAppIcon, type SystemAppId } from '../VesperLogo';
 
 interface LaunchpadProps {
   open: boolean;
+  isDark?: boolean;
   installedStoreApps: StoreApp[];
   onClose: () => void;
   onOpenSystemApp: (id: Exclude<SystemAppId, 'launchpad'>) => void;
@@ -23,12 +24,26 @@ const SYSTEM_APPS: Array<{ id: Exclude<SystemAppId, 'launchpad'>; label: string 
 
 export function Launchpad({
   open,
+  isDark = true,
   installedStoreApps,
   onClose,
   onOpenSystemApp,
   onOpenStoreApp,
 }: LaunchpadProps) {
   const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    if (!open) {
+      setQuery('');
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
 
   const q = query.trim().toLowerCase();
@@ -40,21 +55,31 @@ export function Launchpad({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-[940] bg-[#04060d]/55 backdrop-blur-3xl flex flex-col items-center justify-center p-6 anim-fade-in"
+      className={`fixed inset-0 z-[940] backdrop-blur-3xl flex flex-col items-center justify-center p-4 sm:p-6 anim-fade-in ${
+        isDark ? 'bg-[#04060d]/55' : 'bg-slate-200/45'
+      }`}
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl rounded-[32px] vesper-glass-dark p-6 sm:p-8 text-white anim-win-in"
+        className={`w-full max-w-2xl max-h-[82dvh] overflow-y-auto mac-scroll rounded-[32px] p-6 sm:p-8 anim-win-in ${
+          isDark ? 'vesper-glass-dark text-white' : 'vesper-glass-light text-slate-900'
+        }`}
       >
-        <div className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/[0.08] border border-white/12 mb-7 max-w-sm mx-auto">
-          <Search className="w-4 h-4 text-white/55" />
+        <div
+          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-full border mb-7 max-w-sm mx-auto ${
+            isDark
+              ? 'bg-white/[0.08] border-white/12'
+              : 'bg-white/80 border-slate-900/12'
+          }`}
+        >
+          <Search className="w-4 h-4 opacity-55" />
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => e.key === 'Escape' && onClose()}
             placeholder="Find an app..."
-            className="w-full bg-transparent text-sm outline-none placeholder:text-white/45"
+            className="w-full bg-transparent text-sm outline-none placeholder:opacity-45"
           />
         </div>
 
@@ -75,7 +100,7 @@ export function Launchpad({
               >
                 <SystemAppIcon appId={app.id} size={56} />
               </div>
-              <span className="text-[11.5px] font-medium text-white/90 text-center">{app.label}</span>
+              <span className="text-[11.5px] font-medium opacity-90 text-center">{app.label}</span>
             </button>
           ))}
 
@@ -95,7 +120,7 @@ export function Launchpad({
               >
                 <StoreAppSquircle app={app} size={56} showLayerDot />
               </div>
-              <span className="text-[11.5px] font-medium text-white/90 text-center leading-tight">
+              <span className="text-[11.5px] font-medium opacity-90 text-center leading-tight">
                 {app.name}
               </span>
             </button>

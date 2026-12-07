@@ -24,6 +24,20 @@ export interface OSWindow {
   payload?: Record<string, string>;
 }
 
+export type WidgetId =
+  | 'clock'
+  | 'weather'
+  | 'calendar'
+  | 'system'
+  | 'notes'
+  | 'music'
+  | 'quicklaunch';
+
+export interface WidgetPosition {
+  x: number;
+  y: number;
+}
+
 export interface DesktopWidgetConfig {
   clock: boolean;
   weather: boolean;
@@ -34,6 +48,7 @@ export interface DesktopWidgetConfig {
   quicklaunch: boolean;
   weatherCity: string;
   stickyNote: string;
+  positions?: Partial<Record<WidgetId, WidgetPosition>>;
 }
 
 export type ShortcutAction =
@@ -94,7 +109,8 @@ export const DEFAULT_WIDGETS: DesktopWidgetConfig = {
   music: false,
   quicklaunch: false,
   weatherCity: 'Agra, IN',
-  stickyNote: 'Vesper OS 1.0 Twilight\n• Drag windows to screen edges to snap\n• Press Ctrl+K for Quick Search\n• Customize dock, icons & widgets in Settings',
+  stickyNote: 'Vesper OS 1.0 Twilight\n• Drag windows to screen edges to snap\n• Press Ctrl+K for Quick Search\n• Drag any widget to move it freely',
+  positions: {},
 };
 
 export const DEFAULT_PINNED_SYSTEM: SystemAppId[] = [

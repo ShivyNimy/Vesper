@@ -65,6 +65,23 @@ function mergeSettings(raw: Partial<DesktopSettings> | null): DesktopSettings {
     widgets: {
       ...DEFAULT_WIDGETS,
       ...(raw.widgets && typeof raw.widgets === 'object' ? raw.widgets : {}),
+      positions:
+        raw.widgets &&
+        typeof raw.widgets === 'object' &&
+        raw.widgets.positions &&
+        typeof raw.widgets.positions === 'object'
+          ? Object.fromEntries(
+              Object.entries(raw.widgets.positions).filter(
+                ([, p]) =>
+                  p &&
+                  typeof p === 'object' &&
+                  typeof (p as { x?: unknown }).x === 'number' &&
+                  Number.isFinite((p as { x: number }).x) &&
+                  typeof (p as { y?: unknown }).y === 'number' &&
+                  Number.isFinite((p as { y: number }).y)
+              )
+            )
+          : {},
     },
     shortcuts: {
       ...DEFAULT_SHORTCUTS,
