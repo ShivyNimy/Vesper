@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Install Vesper OS 1.0
+GenericName=System Installer
+Comment=Install Vesper OS 1.0 Twilight to your SSD or hard drive (standalone or dual-boot)
+Exec=pkexec calamares
+Icon=calamares
+Terminal=false
+Categories=Qt;System;
+Keywords=install;vesper;os;partition;disk;
+StartupNotify=true

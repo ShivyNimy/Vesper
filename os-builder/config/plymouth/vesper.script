@@ -1,0 +1,40 @@
+# Vesper OS Plymouth Boot Animation Script
+Window.SetBackgroundTopColor(0.027, 0.031, 0.055);
+Window.SetBackgroundBottomColor(0.051, 0.063, 0.118);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+
+# Title label rendered neatly at center below logo slot
+title_img = Image.Text("Vesper OS", 0.94, 0.96, 1.0, 1.0, "Inter Bold 28");
+title_sprite = Sprite(title_img);
+title_sprite.SetX(screen_w / 2 - title_img.GetWidth() / 2);
+title_sprite.SetY(screen_h / 2 - 42);
+
+sub_img = Image.Text("1.0 Twilight", 0.58, 0.64, 0.80, 0.85, "Inter 12");
+sub_sprite = Sprite(sub_img);
+sub_sprite.SetX(screen_w / 2 - sub_img.GetWidth() / 2);
+sub_sprite.SetY(screen_h / 2 + 2);
+
+# Minimal macOS-style horizontal progress bar
+bar_w = 240;
+bar_h = 5;
+bar_x = screen_w / 2 - bar_w / 2;
+bar_y = screen_h / 2 + 46;
+
+track_img = Image.Text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", 0.25, 0.29, 0.42, 0.7, "JetBrains Mono 8");
+track_sprite = Sprite(track_img);
+track_sprite.SetX(screen_w / 2 - track_img.GetWidth() / 2);
+track_sprite.SetY(bar_y);
+
+status_sprite = Sprite();
+
+fun progress_callback(duration, progress) {
+    pct = Math.Int(progress * 100);
+    label = Image.Text("Starting Vesper Wayland Session (" + pct + "%)", 0.55, 0.62, 0.78, 0.75, "Inter 10");
+    status_sprite.SetImage(label);
+    status_sprite.SetX(screen_w / 2 - label.GetWidth() / 2);
+    status_sprite.SetY(bar_y + 22);
+}
+
+Plymouth.SetBootProgressFunction(progress_callback);

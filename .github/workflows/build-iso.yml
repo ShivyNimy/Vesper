@@ -1,0 +1,118 @@
+name: Build Vesper OS (Bootable ISO & Bare-Metal Kernel)
+
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: "Target CPU architecture for full Desktop ISO"
+        required: true
+        default: "amd64"
+        type: choice
+        options:
+          - amd64
+          - arm64
+      build_full_iso:
+        description: "Build full Debian 12 live-build Desktop ISO (~25 min)"
+        required: false
+        default: true
+        type: boolean
+      publish_release:
+        description: "Publish outputs to GitHub Releases"
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-baremetal-kernel:
+    name: Build & QEMU-Boot Vesper Bare-Metal Kernel (0.1-alpha)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install toolchain & QEMU
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends gcc-multilib binutils make python3 qemu-system-x86
+
+      - name: Compile & verify raw disk image + Multiboot ELF
+        run: make -C vesper-kernel
+
+      - name: Headless QEMU BIOS MBR boot smoke test (serial COM1)
+        run: |
+          set -euo pipefail
+          LOG="$(mktemp)"
+          timeout 8s bash -c 'printf "uname\ncpu\nls\nhalt\n" | qemu-system-x86_64 -nographic -m 64M -drive format=raw,file=vesper-kernel/out/vesper-baremetal-0.1-x86.img' > "$LOG" 2>&1 || true
+          cat "$LOG"
+          grep -q "VESPER BARE-METAL MICROKERNEL" "$LOG"
+          grep -q "VesperKernel vesper-baremetal" "$LOG"
+          echo "✓ Bare-metal BIOS MBR boot verified in QEMU!"
+
+      - name: Upload bare-metal image & ELF
+        uses: actions/upload-artifact@v4
+        with:
+          name: vesper-baremetal-0.1-x86
+          path: |
+            vesper-kernel/out/vesper-baremetal-0.1-x86.img
+            vesper-kernel/out/vesper-kernel.elf
+          retention-days: 30
+
+  build-iso:
+    name: Build Standalone Vesper OS 1.0 Desktop ISO
+    needs: build-baremetal-kernel
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.build_full_iso == true || github.event_name != 'workflow_dispatch'
+    runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download compiled bare-metal kernel ELF (for optional GRUB2 entry)
+        uses: actions/download-artifact@v4
+        with:
+          name: vesper-baremetal-0.1-x86
+          path: vesper-kernel/out
+
+      - name: Free disk space on runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          df -h
+
+      - name: Build ISO inside Debian Bookworm live-build container
+        env:
+          TARGET_ARCH: ${{ inputs.arch || 'amd64' }}
+        run: |
+          docker build -t vesper-iso-builder ./os-builder
+          docker run --rm --privileged \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace/os-builder \
+            vesper-iso-builder "${TARGET_ARCH}"
+
+      - name: Upload ISO checksum & artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vesper-os-1.0-twilight-${{ inputs.arch || 'amd64' }}
+          path: |
+            os-builder/out/*.iso
+            os-builder/out/*.sha256
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0-twilight' }}
+          name: "Vesper OS 1.0 Twilight"
+          generate_release_notes: true
+          files: |
+            os-builder/out/*.iso
+            os-builder/out/*.sha256
+            vesper-kernel/out/vesper-baremetal-0.1-x86.img
+            vesper-kernel/out/vesper-kernel.elf
