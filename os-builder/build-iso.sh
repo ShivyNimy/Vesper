@@ -29,7 +29,7 @@ if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
     exit 1
 fi
 
-for dep in lb mksquashfs xorriso debootstrap; do
+for dep in lb mksquashfs xorriso debootstrap cpio rsync file; do
     if ! command -v "$dep" >/dev/null 2>&1; then
         echo "Missing required tool: $dep" >&2
         echo "Install on Debian/Ubuntu with:" >&2
