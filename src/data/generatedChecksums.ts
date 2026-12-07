@@ -3,7 +3,9 @@ export const DOWNLOAD_URLS = {
   repo: 'https://github.com/ShivyNimy/Vesper',
   folder: 'https://github.com/ShivyNimy/Vesper/tree/main/public/downloads',
   rawBase: 'https://github.com/ShivyNimy/Vesper/raw/main/public/downloads',
-  releases: 'https://github.com/ShivyNimy/Vesper/releases',
+  releases: 'https://github.com/ShivyNimy/Vesper/releases/tag/v1.0-twilight',
+  bareMetalIso: 'https://github.com/ShivyNimy/Vesper/releases/download/v1.0-twilight/vesper-baremetal-0.1-x86.iso',
+  desktopIsoAmd64: 'https://github.com/ShivyNimy/Vesper/releases/download/v1.0-twilight/vesper-os-1.0-twilight-amd64.iso',
   isoWorkflow: 'https://github.com/ShivyNimy/Vesper/actions/workflows/build-iso.yml',
   sourceZip: 'https://github.com/ShivyNimy/Vesper/archive/refs/heads/main.zip',
 } as const;
