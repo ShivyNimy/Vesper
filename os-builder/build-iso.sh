@@ -144,7 +144,10 @@ for wp_dir in "${REPO_ROOT}/public/wallpapers" "${SCRIPT_DIR}/wallpapers"; do
 done
 
 # Custom GRUB2 config + optional standalone bare-metal Vesper microkernel entry
-mkdir -p config/bootloaders/grub-pc config/includes.binary/boot/grub
+# Do not create config/bootloaders/grub-pc unless supplying the COMPLETE
+# live-build template set. An empty directory overrides Debian's templates
+# and causes binary_grub_cfg to fail with "cannot stat .../*".
+mkdir -p config/includes.binary/boot/grub
 cp "${SCRIPT_DIR}/config/grub/grub.cfg" config/includes.binary/boot/grub/grub.cfg
 if [[ "$ARCH" == "amd64" ]]; then
     for kpath in "${REPO_ROOT}/vesper-kernel/out/vesper-kernel.elf" "${REPO_ROOT}/public/downloads/vesper-kernel.elf"; do

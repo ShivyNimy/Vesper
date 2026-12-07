@@ -56,3 +56,6 @@ globalThis.window = {open: () => {throw new Error('Sandbox denied');}};
 assert.equal(openBrowserLink(), false);
 delete globalThis.window;
 console.log('Browser handoff success, blocked popup and exception checks passed.');
+
+const isoBuilder = readFileSync('os-builder/build-iso.sh', 'utf8');
+assert.ok(!/^mkdir .*config\/bootloaders\/grub-pc/m.test(isoBuilder), 'Do not mask live-build default GRUB templates with an empty override directory');
