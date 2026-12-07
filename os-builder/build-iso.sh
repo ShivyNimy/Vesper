@@ -61,7 +61,9 @@ lb config \
     --linux-flavours "$ARCH" \
     --memtest none \
     --apt-recommends true \
-    --compression xz \
+    --apt-indices false \
+    --cache-packages false \
+    --compression gzip \
     --bootappend-live "boot=live components quiet splash locales=en_US.UTF-8 username=vesper hostname=vesper-pc"
 
 log "Injecting verified Debian 12 (bookworm) package manifest..."
@@ -74,6 +76,25 @@ if [[ "$ARCH" == "arm64" ]]; then
     sed -i '/^wine64$/d' config/package-lists/vesper.list.chroot
     sed -i '/^intel-microcode$/d' config/package-lists/vesper.list.chroot
     sed -i '/^amd64-microcode$/d' config/package-lists/vesper.list.chroot
+fi
+
+# Pre-flight filter against live Debian Bookworm index when running on matching arch
+if [[ "$(dpkg --print-architecture 2>/dev/null || true)" == "$ARCH" ]] && command -v apt-get >/dev/null 2>&1; then
+    apt-get update -qq || true
+    FILTERED_LIST="$(mktemp)"
+    while IFS= read -r line; do
+        trimmed="$(echo "$line" | sed 's/#.*//' | xargs || true)"
+        if [[ -z "$trimmed" ]]; then
+            echo "$line" >> "$FILTERED_LIST"
+            continue
+        fi
+        if apt-cache show "$trimmed" >/dev/null 2>&1; then
+            echo "$trimmed" >> "$FILTERED_LIST"
+        else
+            log "Warning: skipping unavailable Bookworm package: ${trimmed}"
+        fi
+    done < config/package-lists/vesper.list.chroot
+    mv "$FILTERED_LIST" config/package-lists/vesper.list.chroot
 fi
 
 log "Installing Vesper OS branding, Calamares blank-PC installer, CLI, wallpapers & Vesper Store..."

@@ -8,25 +8,29 @@ FROM debian:bookworm
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    live-build \
-    debootstrap \
-    squashfs-tools \
-    xorriso \
-    isolinux \
-    syslinux-common \
-    syslinux-efi \
-    grub-pc-bin \
-    grub-efi-amd64-bin \
-    grub-efi-arm64-bin \
-    grub-common \
-    mtools \
-    dosfstools \
-    ca-certificates \
-    curl \
-    gnupg \
-    git \
-    python3 \
+RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
+      sed -i 's/^Components:.*/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources; \
+    fi && \
+    ARCH="$(dpkg --print-architecture)" && \
+    BOOT_PKGS="grub-common" && \
+    if [ "$ARCH" = "amd64" ]; then \
+      BOOT_PKGS="$BOOT_PKGS isolinux syslinux-common syslinux-efi grub-pc-bin grub-efi-amd64-bin"; \
+    elif [ "$ARCH" = "arm64" ]; then \
+      BOOT_PKGS="$BOOT_PKGS grub-efi-arm64-bin"; \
+    fi && \
+    apt-get update && apt-get install -y --no-install-recommends \
+      live-build \
+      debootstrap \
+      squashfs-tools \
+      xorriso \
+      $BOOT_PKGS \
+      mtools \
+      dosfstools \
+      ca-certificates \
+      curl \
+      gnupg \
+      git \
+      python3 \
     && rm -rf /var/lib/apt/lists/*
 
 ENTRYPOINT ["bash", "./build-iso.sh"]
