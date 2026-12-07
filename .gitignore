@@ -9,3 +9,6 @@ vesper-kernel/out/
 __pycache__/
 *.pyc
 *.tsbuildinfo
+
+test-results/
+playwright-report/

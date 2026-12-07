@@ -201,9 +201,27 @@ jobs:
             public/downloads/vesper-pkg
             public/downloads/SHA256SUMS.txt
 
+  test-native-browser:
+    name: Test real Debian Chromium rendering
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and run the native browser in Debian
+        run: |
+          mkdir -p browser-test-results
+          docker run --rm -v "$PWD:/workspace" -w /workspace debian:bookworm \
+            bash os-builder/tests/native-browser.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: native-chromium-test
+          path: browser-test-results/
+          retention-days: 7
+
   build-iso:
     name: Build Standalone Vesper OS 1.0 Desktop ISO
-    needs: build-baremetal-kernel
+    needs: [build-baremetal-kernel, test-native-browser]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.build_full_iso == true || github.event_name != 'workflow_dispatch'
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90
@@ -233,12 +251,24 @@ jobs:
         env:
           TARGET_ARCH: ${{ inputs.arch || 'amd64' }}
         run: |
+          set -euo pipefail
+          # Expose the failure tail through check annotations as well as artifacts.
+          trap 'rc=$?; if [ "$rc" -ne 0 ]; then tail -n 35 iso-build.log | while IFS= read -r line; do line="${line//\%/\%25}"; printf "::error title=ISO build::%s\n" "$line"; done; fi' EXIT
+          exec > >(tee iso-build.log) 2>&1
           docker build -t vesper-iso-builder ./os-builder
           docker run --rm --privileged \
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace/os-builder \
             vesper-iso-builder "${TARGET_ARCH}"
           ls -lh os-builder/out/
+
+      - name: Preserve ISO build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-iso-build-log
+          path: iso-build.log
+          retention-days: 7
 
       - name: Upload Desktop ISO artifact
         uses: actions/upload-artifact@v4

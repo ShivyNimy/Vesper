@@ -54,6 +54,9 @@ export function Launchpad({
 
   return (
     <div
+      role="dialog"
+      aria-label="Apps"
+      aria-modal="true"
       onClick={onClose}
       className={`fixed inset-0 z-[940] backdrop-blur-3xl flex flex-col items-center justify-center p-4 sm:p-6 anim-fade-in ${
         isDark ? 'bg-[#04060d]/55' : 'bg-slate-200/45'
@@ -104,11 +107,21 @@ export function Launchpad({
             </button>
           ))}
 
-          {extra.map((app) => (
-            <button
+          {extra.map((app) => {
+            const Shortcut = app.slug === 'chromium' ? 'a' : 'button';
+            return (
+            <Shortcut
               key={app.slug}
-              type="button"
-              onClick={() => {
+              aria-label={app.name}
+              type={app.slug === 'chromium' ? undefined : 'button'}
+              href={app.slug === 'chromium' ? 'https://www.google.com/chrome/' : undefined}
+              target={app.slug === 'chromium' ? '_blank' : undefined}
+              rel={app.slug === 'chromium' ? 'noopener noreferrer' : undefined}
+              onClick={(event: React.MouseEvent) => {
+                if (app.slug === 'chromium') {
+                  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                }
                 onOpenStoreApp(app.slug);
                 onClose();
               }}
@@ -123,8 +136,8 @@ export function Launchpad({
               <span className="text-[11.5px] font-medium opacity-90 text-center leading-tight">
                 {app.name}
               </span>
-            </button>
-          ))}
+            </Shortcut>
+          ); })}
         </div>
       </div>
     </div>

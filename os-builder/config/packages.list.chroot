@@ -44,6 +44,10 @@ sassc
 plymouth
 plymouth-themes
 
+# Native browser (not a web shortcut)
+chromium
+chromium-sandbox
+
 # Typography
 fonts-inter
 fonts-jetbrains-mono

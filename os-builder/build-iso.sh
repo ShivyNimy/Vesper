@@ -110,6 +110,7 @@ mkdir -p \
     "${CHROOT_INC}/usr/share/backgrounds/vesper" \
     "${CHROOT_INC}/usr/share/plymouth/themes/vesper"
 
+cp "${SCRIPT_DIR}/config/setup-chromium.sh" "${CHROOT_INC}/usr/share/vesper/setup-chromium.sh"
 cp "${SCRIPT_DIR}/config/os-release" "${CHROOT_INC}/etc/os-release"
 cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
@@ -168,6 +169,9 @@ fi
 if command -v flatpak >/dev/null 2>&1; then
     flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
 fi
+
+# Install the real browser, not a custom webview. Fail visibly if installation fails.
+bash /usr/share/vesper/setup-chromium.sh
 
 # Configure SDDM autologin for live user `vesper` on Plasma Wayland
 mkdir -p /etc/sddm.conf.d

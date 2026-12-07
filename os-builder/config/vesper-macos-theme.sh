@@ -106,6 +106,7 @@ var tasks = dock.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
+    "applications:chromium.desktop",
     "applications:vesper-store.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:systemsettings.desktop"

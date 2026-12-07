@@ -1,7 +1,7 @@
 /** Official web app launch URLs for external services (opened in new tab when clicked). */
 export const OFFICIAL_WEB_URLS: Record<string, string> = {
   // Browsers
-  chrome: 'https://www.google.com',
+  chromium: 'https://www.chromium.org/getting-involved/download-chromium/',
   firefox: 'https://www.mozilla.org/firefox/',
   brave: 'https://search.brave.com',
   'ms-edge': 'https://www.bing.com',

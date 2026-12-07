@@ -1,3 +1,4 @@
+import { BROWSER_URL, openBrowserLink } from './browserLink';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Home, Image as ImageIcon, LayoutGrid, Lock, RotateCcw, Settings, Store, Terminal } from 'lucide-react';
 import { STORE_CATALOG, getAppBySlug, type StoreApp } from '../../data/storeCatalog';
@@ -29,7 +30,7 @@ import {
   type ShortcutAction,
 } from './types';
 
-const STORAGE_INSTALLED = 'vesper_installed_apps_v2';
+const STORAGE_INSTALLED = 'vesper_installed_apps_v3';
 
 interface VesperDesktopProps {
   settings: DesktopSettings;
@@ -52,13 +53,22 @@ export function VesperDesktop({
   const [installedSlugs, setInstalledSlugs] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_INSTALLED);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) return [...new Set(parsed.map(s => s === 'chrome' ? 'chromium' : s).filter((s): s is string => typeof s === 'string' && !!getAppBySlug(s)))];
+      }
+      // Retire the old seeded demo apps once; later user installs remain untouched.
+      const legacy: unknown = JSON.parse(localStorage.getItem('vesper_installed_apps_v2') || '[]');
+      if (Array.isArray(legacy)) return [...new Set(['chromium', ...legacy.filter((s): s is string =>
+        typeof s === 'string' && !!getAppBySlug(s) && !['vscode', 'spotify', 'whatsapp'].includes(s))])];
     } catch {
       /* ignore */
     }
     return STORE_CATALOG.filter((a) => a.defaultInstalled).map((a) => a.slug);
   });
 
+  const [browserBlocked, setBrowserBlocked] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('Copy link');
   const [windows, setWindows] = useState<OSWindow[]>([]);
   const [controlCenterOpen, setControlCenterOpen] = useState(false);
   const [spotlightOpen, setSpotlightOpen] = useState(false);
@@ -236,6 +246,11 @@ export function VesperDesktop({
   const openStoreApp = useCallback((slug: string) => {
     const app = getAppBySlug(slug);
     if (!app) return;
+    if (slug === 'chromium') {
+      setBrowserBlocked(!openBrowserLink());
+      setCopyStatus('Copy link');
+      return;
+    }
     setWindows((prev) => {
       const existing = prev.find((w) => !w.closing && w.kind.type === 'store-app' && w.kind.slug === slug);
       const nextZ = ++zCounter.current;
@@ -514,6 +529,21 @@ export function VesperDesktop({
             : 'opacity-100 visible pointer-events-auto'
         }`}
       >
+      {browserBlocked && (
+        <aside role="alert" aria-label="Browser link blocked" className="fixed top-20 right-4 z-[990] w-[min(360px,calc(100vw-32px))] rounded-2xl bg-slate-900 text-white border border-white/20 shadow-xl p-5 select-text">
+          <button aria-label="Dismiss browser warning" className="float-right px-2" onClick={() => setBrowserBlocked(false)}>×</button>
+          <h2 className="font-semibold">Your preview blocked the new tab</h2>
+          <p className="text-sm text-slate-300 my-3">Allow pop-ups for this preview, or copy this address into your browser. This website cannot launch the Chrome application.</p>
+          <input aria-label="Chrome website address" className="w-full p-2 rounded bg-slate-800 text-sm" value={BROWSER_URL} readOnly onFocus={e => e.target.select()} />
+          <div className="flex gap-4 mt-3 text-sm">
+            <button onClick={() => {
+              navigator.clipboard?.writeText(BROWSER_URL).then(() => setCopyStatus('Copied')).catch(() => setCopyStatus('Select the address and copy'));
+              if (!navigator.clipboard) setCopyStatus('Select the address and copy');
+            }}>{copyStatus}</button>
+            <a href={BROWSER_URL} target="_blank" rel="noopener noreferrer" className="text-blue-300 underline">Open link</a>
+          </div>
+        </aside>
+      )}
       {/* Floating Tri-Capsule Top Island */}
       <TopIsland
         activeAppTitle={activeWindow ? activeWindow.title : null}
