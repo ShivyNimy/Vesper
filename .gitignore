@@ -12,3 +12,7 @@ __pycache__/
 
 test-results/
 playwright-report/
+
+iso-test/
+vm-browser-results/
+browser-test-results/

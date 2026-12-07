@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Boot the actual amd64 ISO, launch Chromium as the live desktop user, OCR proof.
+Requires qemu-system-x86_64 and tesseract. No guest sandbox bypass is used.
+"""
+import glob
+import os
+from pathlib import Path
+import socket
+import subprocess
+import time
+
+out = Path('vm-browser-results').resolve()
+out.mkdir(exist_ok=True)
+isos = glob.glob('iso-test/*.iso')
+assert len(isos) == 1, f'Expected one ISO, got {isos}'
+monitor = out / 'monitor.sock'
+monitor.unlink(missing_ok=True)
+accel = 'kvm' if os.access('/dev/kvm', os.R_OK | os.W_OK) else 'tcg'
+log = (out / 'qemu.log').open('w')
+proc = subprocess.Popen([
+    'qemu-system-x86_64', '-accel', accel, '-m', '4096', '-smp', '2',
+    '-cdrom', isos[0], '-boot', 'd', '-display', 'none', '-vga', 'std',
+    '-monitor', f'unix:{monitor},server=on,wait=off',
+    '-serial', f'file:{out / "serial.log"}', '-no-reboot',
+], stdout=log, stderr=subprocess.STDOUT)
+
+def hmp(command):
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.settimeout(4)
+        sock.connect(str(monitor))
+        sock.recv(4096)
+        sock.sendall((command + '\n').encode())
+        time.sleep(0.1)
+        return sock.recv(4096)
+
+def screenshot(name):
+    image = out / f'{name}.ppm'
+    hmp(f'screendump {image}')
+    text = subprocess.check_output(['tesseract', str(image), 'stdout'], stderr=subprocess.DEVNULL).decode()
+    (out / f'{name}.txt').write_text(text)
+    return text
+
+special = {' ': 'spc', '-': 'minus', ':': 'shift-semicolon', '/': 'slash',
+           ',': 'comma', '<': 'shift-comma', '>': 'shift-dot', '"': 'shift-apostrophe',
+           '.': 'dot'}
+def type_command(text):
+    for ch in text:
+        key = special.get(ch, 'shift-' + ch.lower() if ch.isupper() else ch)
+        hmp('sendkey ' + key)
+    hmp('sendkey ret')
+
+try:
+    # Wait for the live desktop, not just successful QEMU process creation.
+    desktop = False
+    for attempt in range(24):
+        time.sleep(20)
+        assert proc.poll() is None, 'QEMU exited before the desktop appeared'
+        text = screenshot('boot')
+        print(f'Boot sample {attempt}: {text[:500]!r}', flush=True)
+        if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
+            desktop = True
+            break
+    assert desktop, 'Live desktop not detected within 8 minutes; inspect boot.ppm'
+    hmp('sendkey ctrl-alt-t')
+    time.sleep(10)
+    type_command('chromium --no-first-run --new-window "data:text/html,<h1>VESPERBROWSEROK</h1>"')
+    for attempt in range(12):
+        time.sleep(10)
+        text = screenshot('browser')
+        print(f'Browser sample {attempt}: {text[:500]!r}', flush=True)
+        if 'VESPERBROWSEROK' in text.replace(' ', ''):
+            print('::notice title=VM browser test::PASS: booted ISO into live desktop and Chromium rendered the test page as the live user.')
+            break
+    else:
+        raise AssertionError('Chromium page not detected; inspect browser.ppm')
+finally:
+    proc.terminate()
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+    log.close()

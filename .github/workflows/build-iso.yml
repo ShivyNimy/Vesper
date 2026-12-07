@@ -3,6 +3,11 @@ name: Build Vesper OS (Bootable ISO & Bare-Metal Kernel)
 on:
   workflow_dispatch:
     inputs:
+      iso_test_run_id:
+        description: "VM test only: prior successful amd64 ISO build run ID"
+        required: false
+        default: ""
+        type: string
       inspect_run_id:
         description: "Diagnostics only: prior run ID whose ISO log should be inspected"
         required: false
@@ -35,6 +40,33 @@ permissions:
   actions: read
 
 jobs:
+  test-iso-browser:
+    if: github.event_name == 'workflow_dispatch' && inputs.iso_test_run_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vesper-os-1.0-twilight-amd64
+          run-id: ${{ inputs.iso_test_run_id }}
+          github-token: ${{ github.token }}
+          path: iso-test
+      - name: Boot ISO and launch native Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 tesseract-ocr
+          if [ -e /dev/kvm ]; then sudo chmod a+rw /dev/kvm; fi
+          set -o pipefail
+          python3 os-builder/tests/boot-browser.py 2>&1 | tee vm-browser-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vm-browser-proof
+          path: |
+            vm-browser-results/
+            vm-browser-test.log
+          retention-days: 7
   inspect-iso:
     if: github.event_name == 'workflow_dispatch' && inputs.inspect_run_id != ''
     runs-on: ubuntu-24.04
@@ -53,7 +85,7 @@ jobs:
           print('::notice title=ISO failure tail::' + text)
           PYTHON
   build-baremetal-kernel:
-    if: inputs.inspect_run_id == '' || github.event_name != 'workflow_dispatch'
+    if: (inputs.inspect_run_id == '' && inputs.iso_test_run_id == '') || github.event_name != 'workflow_dispatch'
     name: Build & QEMU-Boot Vesper Bare-Metal Kernel (.img + .iso)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -226,7 +258,7 @@ jobs:
             public/downloads/SHA256SUMS.txt
 
   test-native-browser:
-    if: inputs.inspect_run_id == '' || github.event_name != 'workflow_dispatch'
+    if: (inputs.inspect_run_id == '' && inputs.iso_test_run_id == '') || github.event_name != 'workflow_dispatch'
     name: Test real Debian Chromium rendering
     runs-on: ubuntu-24.04
     timeout-minutes: 15
