@@ -3,6 +3,10 @@ name: Build Vesper OS (Bootable ISO & Bare-Metal Kernel)
 on:
   workflow_dispatch:
     inputs:
+      inspect_vm:
+        description: "Inspect VM test logs instead of build logs"
+        type: boolean
+        default: false
       iso_test_run_id:
         description: "VM test only: prior successful amd64 ISO build run ID"
         required: false
@@ -73,14 +77,15 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: desktop-iso-build-log
+          name: ${{ inputs.inspect_vm && 'vm-browser-proof' || 'desktop-iso-build-log' }}
           run-id: ${{ inputs.inspect_run_id }}
           github-token: ${{ github.token }}
           path: diagnostics
       - run: |
           python3 - <<'PYTHON'
           from pathlib import Path
-          text = '\n'.join(Path('diagnostics/iso-build.log').read_text(errors='replace').splitlines()[-65:])
+          logs = list(Path('diagnostics').rglob('*.log')) + list(Path('diagnostics').rglob('*.txt'))
+          text = '\n'.join(str(p) + '\n' + '\n'.join(p.read_text(errors='replace').splitlines()[-30:]) for p in logs)
           text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print('::notice title=ISO failure tail::' + text)
           PYTHON
