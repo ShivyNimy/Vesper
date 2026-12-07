@@ -11,7 +11,8 @@ A Debian-based Linux operating system sculpted with **macOS-grade design**, pair
 
 | File | Size | Direct Download URL |
 | :--- | :--- | :--- |
-| **Desktop ISO Builder Kit** (`.tar.gz`) | 316.4 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-os-1.0-builder-kit.tar.gz |
+| **Bare-Metal Bootable ISO** (`.iso` — **VirtualBox / VMware / QEMU Ready**) | 11.3 MB | https://github.com/ShivyNimy/Vesper/releases/download/v1.0-twilight/vesper-baremetal-0.1-x86.iso |
+| **Desktop ISO Builder Kit** (`.tar.gz`) | 316.8 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-os-1.0-builder-kit.tar.gz |
 | **Bare-Metal x86 BIOS Image** (`.img`) | 1.41 MB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-baremetal-0.1-x86.img |
 | **Multiboot Kernel ELF** (`.elf`) | 21.4 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-kernel.elf |
 | **Linux Quick Installer** (`.sh`) | 3.8 KB | https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/install-vesper-desktop.sh |

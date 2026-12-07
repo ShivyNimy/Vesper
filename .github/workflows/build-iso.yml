@@ -12,14 +12,14 @@ on:
           - amd64
           - arm64
       build_full_iso:
-        description: "Build full Debian 12 live-build Desktop ISO (~25 min)"
+        description: "Build full Debian 12 live-build Desktop ISO (~15-25 min)"
         required: false
         default: true
         type: boolean
       publish_release:
-        description: "Publish outputs to GitHub Releases"
+        description: "Publish bootable ISOs & files directly to GitHub Releases"
         required: false
-        default: false
+        default: true
         type: boolean
   push:
     tags:
@@ -30,39 +30,176 @@ permissions:
 
 jobs:
   build-baremetal-kernel:
-    name: Build & QEMU-Boot Vesper Bare-Metal Kernel (0.1-alpha)
+    name: Build & QEMU-Boot Vesper Bare-Metal Kernel (.img + .iso)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install toolchain & QEMU
+      - name: Install toolchain, GRUB ISO builder & QEMU
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends gcc-multilib binutils make python3 qemu-system-x86
+          sudo apt-get install -y --no-install-recommends \
+            gcc-multilib binutils make python3 qemu-system-x86 \
+            grub-pc-bin grub-common xorriso mtools
 
       - name: Compile & verify raw disk image + Multiboot ELF
         run: make -C vesper-kernel
 
-      - name: Headless QEMU BIOS MBR boot smoke test (serial COM1)
+      - name: Build VirtualBox-ready bootable ISO (vesper-baremetal-0.1-x86.iso)
         run: |
           set -euo pipefail
-          LOG="$(mktemp)"
-          timeout 8s bash -c 'printf "uname\ncpu\nls\nhalt\n" | qemu-system-x86_64 -nographic -m 64M -drive format=raw,file=vesper-kernel/out/vesper-baremetal-0.1-x86.img' > "$LOG" 2>&1 || true
-          cat "$LOG"
-          grep -q "VESPER BARE-METAL MICROKERNEL" "$LOG"
-          grep -q "VesperKernel vesper-baremetal" "$LOG"
-          echo "✓ Bare-metal BIOS MBR boot verified in QEMU!"
+          ISO_ROOT="$(mktemp -d)"
+          mkdir -p "${ISO_ROOT}/boot/grub"
+          cp vesper-kernel/out/vesper-kernel.elf "${ISO_ROOT}/boot/vesper-kernel.elf"
+          cat > "${ISO_ROOT}/boot/grub/grub.cfg" <<'EOF'
+          set default=0
+          set timeout=1
+          menuentry "Vesper Bare-Metal Microkernel 0.1-alpha (Twilight)" {
+              multiboot /boot/vesper-kernel.elf
+              boot
+          }
+          EOF
+          grub-mkrescue -o vesper-kernel/out/vesper-baremetal-0.1-x86.iso "${ISO_ROOT}"
+          rm -rf "${ISO_ROOT}"
+          (cd vesper-kernel/out && sha256sum vesper-baremetal-0.1-x86.iso vesper-baremetal-0.1-x86.img vesper-kernel.elf > vesper-baremetal-SHA256SUMS.txt)
+          ls -lh vesper-kernel/out/vesper-baremetal-0.1-x86.iso
 
-      - name: Upload bare-metal image & ELF
+      - name: Interactive QEMU boot smoke tests (Raw MBR .img + Bootable CD .iso)
+        run: |
+          python3 - <<'PY'
+          import os, select, subprocess, sys, time
+
+          def drain_fd(fd, buf):
+              while True:
+                  try:
+                      chunk = os.read(fd, 4096)
+                      if not chunk:
+                          return False
+                      buf.extend(chunk)
+                  except BlockingIOError:
+                      return True
+
+          def run_qemu_test(label, extra_args, timeout_s=20):
+              cmd = [
+                  "qemu-system-x86_64",
+                  "-display", "none",
+                  "-monitor", "none",
+                  "-serial", "stdio",
+                  "-no-reboot",
+                  "-m", "64M",
+                  *extra_args,
+              ]
+              print(f"=== Running {label}: {' '.join(cmd)} ===", flush=True)
+              proc = subprocess.Popen(
+                  cmd,
+                  stdin=subprocess.PIPE,
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.STDOUT,
+                  bufsize=0,
+              )
+              buf = bytearray()
+              sent_cmds = False
+              deadline = time.monotonic() + timeout_s
+              fd = proc.stdout.fileno()
+              os.set_blocking(fd, False)
+
+              try:
+                  while time.monotonic() < deadline:
+                      r, _, _ = select.select([fd], [], [], 0.15)
+                      if r:
+                          alive = drain_fd(fd, buf)
+                          text = buf.decode("utf-8", errors="replace")
+                          if not sent_cmds and "vesper# " in text:
+                              sent_cmds = True
+                              for c in (b"uname\r", b"cpu\r", b"ls\r", b"halt\r"):
+                                  try:
+                                      proc.stdin.write(c)
+                                      proc.stdin.flush()
+                                  except BrokenPipeError:
+                                      break
+                                  time.sleep(0.25)
+                                  drain_fd(fd, buf)
+                          if "Powering off Vesper Microkernel" in buf.decode("utf-8", errors="replace"):
+                              time.sleep(0.2)
+                              drain_fd(fd, buf)
+                              break
+                          if not alive:
+                              break
+                      if proc.poll() is not None:
+                          drain_fd(fd, buf)
+                          break
+              finally:
+                  if proc.poll() is None:
+                      proc.terminate()
+                      try:
+                          proc.wait(timeout=3)
+                      except subprocess.TimeoutExpired:
+                          proc.kill()
+                  drain_fd(fd, buf)
+
+              out = buf.decode("utf-8", errors="replace")
+              print(out, flush=True)
+              summary = out.replace("\r", "").replace("\n", " | ")[:450]
+              print(f"::notice title={label}::rc={proc.returncode} bytes={len(out)} out={summary}", flush=True)
+              ok_banner = "VESPER BARE-METAL MICROKERNEL" in out
+              ok_uname = "VesperKernel vesper-baremetal" in out
+              if not (ok_banner and ok_uname):
+                  print(f"::error title={label} failed::rc={proc.returncode} banner={ok_banner} uname={ok_uname} out={summary}", flush=True)
+                  sys.exit(1)
+              print(f"✓ {label} verified OK!\n", flush=True)
+
+          run_qemu_test(
+              "Raw BIOS MBR (.img)",
+              ["-drive", "format=raw,file=vesper-kernel/out/vesper-baremetal-0.1-x86.img"],
+          )
+          run_qemu_test(
+              "Multiboot ELF (-kernel)",
+              ["-kernel", "vesper-kernel/out/vesper-kernel.elf"],
+          )
+          run_qemu_test(
+              "VirtualBox Bootable CD (.iso)",
+              ["-cdrom", "vesper-kernel/out/vesper-baremetal-0.1-x86.iso", "-boot", "d"],
+              timeout_s=25,
+          )
+          PY
+
+      - name: Upload bare-metal artifacts (.iso, .img, .elf)
         uses: actions/upload-artifact@v4
         with:
           name: vesper-baremetal-0.1-x86
           path: |
+            vesper-kernel/out/vesper-baremetal-0.1-x86.iso
             vesper-kernel/out/vesper-baremetal-0.1-x86.img
             vesper-kernel/out/vesper-kernel.elf
+            vesper-kernel/out/vesper-baremetal-SHA256SUMS.txt
           retention-days: 30
+
+      - name: Publish immediate Bare-Metal & Kit files to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0-twilight' }}
+          name: "Vesper OS 1.0 Twilight"
+          make_latest: true
+          body: |
+            ## Vesper OS 1.0 “Twilight” — Direct Bootable Downloads
+
+            - **`vesper-os-1.0-twilight-amd64.iso`** *(~2.5–3 GB, uploaded once the full Desktop ISO job finishes)* — Full graphical Debian 12 KDE Plasma + Calamares blank-PC installer + Vesper Store 2.0. Boot in **Oracle VirtualBox**, **VMware**, **QEMU**, or flash to USB with **Rufus / balenaEtcher**.
+            - **`vesper-baremetal-0.1-x86.iso`** *(instant boot in Oracle VirtualBox / QEMU CD-ROM)* — Freestanding independent x86-32 microkernel (`0.1-alpha`, CLI shell, zero Linux/Windows code).
+            - **`vesper-baremetal-0.1-x86.img`** *(1.44 MB raw BIOS MBR disk image)* — Direct QEMU `-drive format=raw` or Legacy BIOS USB image.
+            - **`vesper-kernel.elf`** — Multiboot1 + Multiboot2 ELF32 kernel.
+            - **`vesper-os-1.0-builder-kit.tar.gz`**, **`install-vesper-desktop.sh`**, **`vesper-pkg`**, **`SHA256SUMS.txt`** — Standalone builder & Debian/Ubuntu quick installer tools.
+          files: |
+            vesper-kernel/out/vesper-baremetal-0.1-x86.iso
+            vesper-kernel/out/vesper-baremetal-0.1-x86.img
+            vesper-kernel/out/vesper-kernel.elf
+            vesper-kernel/out/vesper-baremetal-SHA256SUMS.txt
+            public/downloads/vesper-os-1.0-builder-kit.tar.gz
+            public/downloads/install-vesper-desktop.sh
+            public/downloads/vesper-pkg
+            public/downloads/SHA256SUMS.txt
 
   build-iso:
     name: Build Standalone Vesper OS 1.0 Desktop ISO
@@ -82,7 +219,14 @@ jobs:
 
       - name: Free disk space on runner
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc || true
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /usr/share/swift \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost || true
+          docker system prune -af || true
           df -h
 
       - name: Build ISO inside Debian Bookworm live-build container
@@ -94,8 +238,9 @@ jobs:
             -v "${{ github.workspace }}:/workspace" \
             -w /workspace/os-builder \
             vesper-iso-builder "${TARGET_ARCH}"
+          ls -lh os-builder/out/
 
-      - name: Upload ISO checksum & artifact
+      - name: Upload Desktop ISO artifact
         uses: actions/upload-artifact@v4
         with:
           name: vesper-os-1.0-twilight-${{ inputs.arch || 'amd64' }}
@@ -104,19 +249,13 @@ jobs:
             os-builder/out/*.sha256
           retention-days: 14
 
-      - name: Publish GitHub Release
+      - name: Attach full Desktop ISO to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || 'v1.0-twilight' }}
           name: "Vesper OS 1.0 Twilight"
-          generate_release_notes: true
+          make_latest: true
           files: |
             os-builder/out/*.iso
             os-builder/out/*.sha256
-            vesper-kernel/out/vesper-baremetal-0.1-x86.img
-            vesper-kernel/out/vesper-kernel.elf
-            public/downloads/vesper-os-1.0-builder-kit.tar.gz
-            public/downloads/install-vesper-desktop.sh
-            public/downloads/vesper-pkg
-            public/downloads/SHA256SUMS.txt

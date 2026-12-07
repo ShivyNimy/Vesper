@@ -6,8 +6,8 @@ AS      := as
 LD      := ld
 OBJCOPY := objcopy
 
-CFLAGS  := -m32 -ffreestanding -nostdlib -fno-builtin -fno-stack-protector \
-           -fno-pie -fno-pic -fno-asynchronous-unwind-tables -O2 -Wall -Wextra
+CFLAGS  := -m32 -march=i686 -mno-mmx -mno-sse -mno-sse2 -ffreestanding -nostdlib -fno-builtin \
+           -fno-stack-protector -fno-pie -fno-pic -fno-asynchronous-unwind-tables -O2 -Wall -Wextra
 ASFLAGS := --32
 
 OUT     := out

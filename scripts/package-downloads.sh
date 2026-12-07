@@ -86,7 +86,9 @@ export const DOWNLOAD_URLS = {
   repo: '${DOWNLOAD_REPO_URL}',
   folder: '${DOWNLOAD_REPO_URL}/tree/main/public/downloads',
   rawBase: '${DOWNLOAD_BASE_URL}',
-  releases: '${DOWNLOAD_REPO_URL}/releases',
+  releases: '${DOWNLOAD_REPO_URL}/releases/tag/v1.0-twilight',
+  bareMetalIso: '${DOWNLOAD_REPO_URL}/releases/download/v1.0-twilight/vesper-baremetal-0.1-x86.iso',
+  desktopIsoAmd64: '${DOWNLOAD_REPO_URL}/releases/download/v1.0-twilight/vesper-os-1.0-twilight-amd64.iso',
   isoWorkflow: '${DOWNLOAD_REPO_URL}/actions/workflows/build-iso.yml',
   sourceZip: '${DOWNLOAD_REPO_URL}/archive/refs/heads/main.zip',
 } as const;

@@ -43,6 +43,12 @@ const BIOS_KEYS = [
 
 const DIRECT_FILE_LINKS = [
   {
+    key: 'bareMetalIso',
+    label: 'Bare-Metal Bootable ISO (.iso) — VirtualBox',
+    size: '11.3 MB',
+    url: DOWNLOAD_URLS.bareMetalIso,
+  },
+  {
     key: 'builderKit',
     label: 'ISO Builder Kit (.tar.gz)',
     size: formatSize(DOWNLOAD_METADATA.builderKit.bytes),
