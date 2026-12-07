@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Eye, EyeOff, Home, Lock, ShieldAlert, Unlock } from 'lucide-react';
-import { VesperMark } from '../VesperLogo';
 import { hashLockSecret, type DesktopSettings } from './types';
 
 interface LockScreenProps {
@@ -60,19 +59,48 @@ export function LockScreen({
       );
     };
     sync();
-    const id = window.setInterval(sync, 5000);
+    const id = window.setInterval(sync, 1000);
     return () => window.clearInterval(id);
   }, [settings.clock24h]);
+
+  const triggerUnlock = () => {
+    if (unlocking) return;
+    setUnlocking(true);
+    window.setTimeout(onUnlock, settings.reduceMotion ? 10 : 280);
+  };
+
+  const triggerReset = () => {
+    if (unlocking) return;
+    setUnlocking(true);
+    window.setTimeout(onResetLock, settings.reduceMotion ? 10 : 280);
+  };
 
   useEffect(() => {
     const t = window.setTimeout(() => inputRef.current?.focus(), 140);
     return () => window.clearTimeout(t);
   }, []);
 
-  const triggerUnlock = () => {
-    setUnlocking(true);
-    window.setTimeout(onUnlock, settings.reduceMotion ? 10 : 320);
-  };
+  // Support pressing Enter / Space to unlock when no password is set, and Escape to cancel/clear
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (unlocking) return;
+      if (!requiresPassword && (e.key === 'Enter' || e.key === ' ')) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === 'BUTTON' && e.key === ' ') return;
+        e.preventDefault();
+        triggerUnlock();
+      } else if (e.key === 'Escape') {
+        if (confirmReset) {
+          setConfirmReset(false);
+        } else if (pw) {
+          setPw('');
+          setError('');
+        }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,29 +122,33 @@ export function LockScreen({
 
   return (
     <div
-      className={`fixed inset-0 z-[990] flex flex-col items-center justify-between p-6 sm:p-10 select-none transition-all duration-300 ${
-        unlocking ? 'opacity-0 scale-[1.04]' : 'opacity-100 scale-100'
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vesper OS Lock Screen"
+      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-between p-4 sm:p-8 select-none transition-all duration-300 ${
+        unlocking ? 'opacity-0 scale-[1.03]' : 'opacity-100 scale-100'
       }`}
       style={{
-        background: isDark ? 'rgba(4, 6, 14, 0.36)' : 'rgba(241, 245, 255, 0.24)',
+        background: isDark ? 'rgba(4, 6, 14, 0.34)' : 'rgba(241, 245, 255, 0.18)',
         transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
       }}
     >
-      {/* Top quiet indicator */}
+      {/* Top quiet indicator (exact signature Vesper vertical horizon pill — never doubled with TopIsland) */}
       <div className="w-full flex items-center justify-between">
         <div
-          className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[11.5px] font-medium ${
+          className={`vesper-brand-pill inline-flex items-center gap-2.5 h-9 px-4 rounded-full text-[12px] font-semibold tracking-[-0.015em] ${
             isDark ? 'vesper-pill-dark text-white/90' : 'vesper-pill-light text-slate-900'
           }`}
         >
           <span
-            className="w-4 h-4 rounded-md flex items-center justify-center text-white"
-            style={{ background: `linear-gradient(135deg, ${settings.accentHex}, #e8a97c)` }}
-          >
-            <VesperMark className="w-2.5 h-2.5" />
-          </span>
+            className="h-3.5 w-[3px] rounded-full"
+            style={{
+              background: `linear-gradient(180deg, ${settings.accentHex}, #e8a97c)`,
+              boxShadow: `0 0 10px ${settings.accentHex}aa`,
+            }}
+          />
           <span>Vesper</span>
-          <Lock className="w-3 h-3 opacity-55 ml-0.5" />
+          <Lock className="w-3 h-3 opacity-55" />
         </div>
 
         <button
@@ -141,8 +173,10 @@ export function LockScreen({
           {dateStr}
         </div>
         <div
-          className={`text-6xl sm:text-[88px] font-extralight tracking-[-0.04em] leading-none tabular-nums drop-shadow-[0_14px_40px_rgba(0,0,0,0.45)] ${
-            isDark ? 'text-white' : 'text-slate-900'
+          className={`text-6xl sm:text-[88px] font-extralight tracking-[-0.04em] leading-none tabular-nums ${
+            isDark
+              ? 'text-white drop-shadow-[0_14px_40px_rgba(0,0,0,0.45)]'
+              : 'text-slate-900 drop-shadow-[0_6px_22px_rgba(255,255,255,0.75)]'
           }`}
         >
           {timeStr}
@@ -243,10 +277,7 @@ export function LockScreen({
                 <div className="flex items-center justify-center gap-2 text-[10.5px]">
                   <button
                     type="button"
-                    onClick={() => {
-                      onResetLock();
-                      triggerUnlock();
-                    }}
+                    onClick={triggerReset}
                     className="text-rose-400 hover:underline font-semibold cursor-pointer"
                   >
                     Confirm reset &amp; unlock
@@ -267,8 +298,14 @@ export function LockScreen({
       </div>
 
       {/* Bottom whisper hint */}
-      <div className={`text-[11px] opacity-45 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-        {requiresPassword ? 'Local browser lock · Protected session' : 'Set a password anytime in Settings → Security'}
+      <div
+        className={`text-[11px] font-medium ${
+          isDark ? 'text-white/45' : 'text-slate-900/55'
+        }`}
+      >
+        {requiresPassword
+          ? 'Local browser lock · Protected session'
+          : 'Set a password anytime in Settings → Password & Lock'}
       </div>
     </div>
   );

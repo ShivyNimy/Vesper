@@ -171,9 +171,33 @@ export function SettingsApp({
   const handleWallpaperUpload = (file: File) => {
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        onUpdate({ customWallpaperUrl: reader.result, wallpaperId: 'custom' });
-      }
+      if (typeof reader.result !== 'string') return;
+      const rawUrl = reader.result;
+      // Downscale large images to max 1920px JPEG so custom wallpapers fit reliably in localStorage
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const maxDim = 1920;
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.84);
+            onUpdate({ customWallpaperUrl: compressed, wallpaperId: 'custom' });
+            return;
+          }
+        } catch {
+          /* fallback to raw data URL */
+        }
+        onUpdate({ customWallpaperUrl: rawUrl, wallpaperId: 'custom' });
+      };
+      img.onerror = () => {
+        onUpdate({ customWallpaperUrl: rawUrl, wallpaperId: 'custom' });
+      };
+      img.src = rawUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -307,7 +331,11 @@ export function SettingsApp({
                         onClick={() => onUpdate({ accentHex: c.hex })}
                         style={{ backgroundColor: c.hex }}
                         className={`w-7 h-7 rounded-full flex items-center justify-center transition hover:scale-110 cursor-pointer ${
-                          active ? 'ring-2 ring-offset-2 ring-white ring-offset-[#0c101b] scale-110' : ''
+                          active
+                            ? isDark
+                              ? 'ring-2 ring-offset-2 ring-white ring-offset-[#0c101b] scale-110'
+                              : 'ring-2 ring-offset-2 ring-slate-900 ring-offset-white scale-110'
+                            : ''
                         }`}
                       >
                         {active && <Check className="w-3.5 h-3.5 text-white drop-shadow" />}
@@ -760,7 +788,27 @@ export function SettingsApp({
         {/* ── WIDGETS ── */}
         {section === 'widgets' && (
           <>
-            <h2 className="text-lg font-bold tracking-tight">Desktop Widgets</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-bold tracking-tight">Desktop Widgets</h2>
+                <p className="text-[11px] opacity-55 mt-0.5">
+                  Drag any widget (including the clock) anywhere on the desktop. Double-click a widget to snap it back.
+                </p>
+              </div>
+              {Object.keys(settings.widgets.positions ?? {}).length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => updateWidgets({ positions: {} })}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium border transition cursor-pointer ${
+                    isDark
+                      ? 'bg-white/10 hover:bg-white/18 border-white/15'
+                      : 'bg-slate-100 hover:bg-slate-200 border-slate-300'
+                  }`}
+                >
+                  <RotateCcw className="w-3 h-3" /> Reset Positions
+                </button>
+              )}
+            </div>
             <div className={`${card} space-y-4`}>
               <ToggleRow
                 label="Ambient Center Clock"
@@ -1092,7 +1140,7 @@ export function SettingsApp({
                 <span>24.2 GB used of 256 GB NVMe</span>
                 <span className="opacity-60">231.8 GB available</span>
               </div>
-              <div className="h-4 rounded-full overflow-hidden flex bg-white/10">
+              <div className="h-4 rounded-full overflow-hidden flex bg-current/10">
                 <div className="bg-sky-500 h-full" style={{ width: '16%' }} />
                 <div className="bg-indigo-500 h-full" style={{ width: '9%' }} />
                 <div className="bg-emerald-500 h-full" style={{ width: '6%' }} />
@@ -1184,7 +1232,7 @@ function ToggleRow({
         onClick={() => onChange(!checked)}
         style={{ backgroundColor: checked ? accentHex : undefined }}
         className={`w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 cursor-pointer ${
-          checked ? '' : 'bg-white/18'
+          checked ? '' : 'bg-current/22'
         }`}
       >
         <span

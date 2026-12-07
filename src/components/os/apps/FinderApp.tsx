@@ -226,7 +226,7 @@ export function FinderApp({
               type="button"
               disabled={histIdx === 0}
               onClick={() => setHistIdx((i) => Math.max(0, i - 1))}
-              className="p-1 rounded-md disabled:opacity-25 hover:bg-white/10 cursor-pointer"
+              className="p-1 rounded-md disabled:opacity-25 hover:bg-current/10 cursor-pointer"
               aria-label="Back"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -235,7 +235,7 @@ export function FinderApp({
               type="button"
               disabled={histIdx >= history.length - 1}
               onClick={() => setHistIdx((i) => Math.min(history.length - 1, i + 1))}
-              className="p-1 rounded-md disabled:opacity-25 hover:bg-white/10 cursor-pointer"
+              className="p-1 rounded-md disabled:opacity-25 hover:bg-current/10 cursor-pointer"
               aria-label="Forward"
             >
               <ChevronRight className="w-4 h-4" />
@@ -282,7 +282,7 @@ export function FinderApp({
               <button
                 type="button"
                 onClick={() => setView('grid')}
-                className={`p-1 rounded cursor-pointer ${view === 'grid' ? 'bg-white/15' : 'opacity-50'}`}
+                className={`p-1 rounded cursor-pointer ${view === 'grid' ? 'bg-current/15' : 'opacity-50'}`}
                 aria-label="Grid view"
               >
                 <LayoutGrid className="w-3.5 h-3.5" />
@@ -290,7 +290,7 @@ export function FinderApp({
               <button
                 type="button"
                 onClick={() => setView('list')}
-                className={`p-1 rounded cursor-pointer ${view === 'list' ? 'bg-white/15' : 'opacity-50'}`}
+                className={`p-1 rounded cursor-pointer ${view === 'list' ? 'bg-current/15' : 'opacity-50'}`}
                 aria-label="List view"
               >
                 <List className="w-3.5 h-3.5" />

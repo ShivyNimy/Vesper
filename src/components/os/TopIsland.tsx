@@ -69,7 +69,7 @@ export function TopIsland({
       setDateStr(now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }));
     };
     sync();
-    const id = window.setInterval(sync, 10000);
+    const id = window.setInterval(sync, 1000);
     return () => window.clearInterval(id);
   }, [settings.clock24h]);
 
@@ -79,8 +79,15 @@ export function TopIsland({
         setMenuOpen(false);
       }
     };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
     window.addEventListener('mousedown', onDown);
-    return () => window.removeEventListener('mousedown', onDown);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('mousedown', onDown);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const pill = isDark ? 'vesper-pill-dark text-white' : 'vesper-pill-light text-slate-900';

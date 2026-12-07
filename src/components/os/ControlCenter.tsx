@@ -136,7 +136,9 @@ export function ControlCenter({ open, settings, onUpdate, onClose }: ControlCent
                   title={wp.name}
                   className={`relative aspect-[16/11] rounded-lg overflow-hidden transition-all duration-300 cursor-pointer ${
                     selected
-                      ? 'ring-2 ring-white scale-[1.04]'
+                      ? isDark
+                        ? 'ring-2 ring-white scale-[1.04]'
+                        : 'ring-2 ring-slate-900 scale-[1.04]'
                       : 'opacity-65 hover:opacity-100 hover:scale-[1.02]'
                   }`}
                 >

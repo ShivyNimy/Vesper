@@ -65,12 +65,16 @@ export function CalculatorApp({ isDark, isActive = true }: { isDark: boolean; is
   useEffect(() => {
     if (!isActive) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (/^[0-9.]$/.test(e.key)) inputDigit(e.key);
       else if (e.key === '+') chooseOp('+');
       else if (e.key === '-') chooseOp('−');
       else if (e.key === '*') chooseOp('×');
-      else if (e.key === '/') chooseOp('÷');
+      else if (e.key === '/') {
+        e.preventDefault();
+        chooseOp('÷');
+      }
       else if (e.key === 'Enter' || e.key === '=') evaluate();
       else if (e.key === 'Backspace') setDisplay((d) => (d.length > 1 ? d.slice(0, -1) : '0'));
       else if (e.key === 'Escape') clear();
