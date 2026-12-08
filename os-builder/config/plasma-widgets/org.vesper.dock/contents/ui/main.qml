@@ -45,7 +45,7 @@ Item {
         width: Math.min(root.width - 4, row.width + 26); height: 70; radius: 26
         gradient: Gradient { GradientStop { position: 0; color: "#ee202635" } GradientStop { position: 1; color: "#ee0d111e" } }
         border.width: 1; border.color: "#667c849d"
-        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 }; height: 1; color: "#607f879e" }
+        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 } height: 1; color: "#607f879e" }
     }
     Row {
         id: row

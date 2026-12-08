@@ -24,7 +24,7 @@ Item {
     component Pill: Rectangle {
         radius: height / 2; height: 36; anchors.verticalCenter: parent.verticalCenter
         color: "#e6101420"; border.color: "#50465068"; border.width: 1
-        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 13 }; height: 1; color: "#405e6a85" }
+        Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 13 } height: 1; color: "#405e6a85" }
     }
     Pill {
         width: 104; anchors.left: parent.left; anchors.leftMargin: 8

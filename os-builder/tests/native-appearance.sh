@@ -30,7 +30,7 @@ test -f "$HOME/.local/state/vesper/twilight-native-v3"
 qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'var p=panels(); for(var i=0;i<p.length;i++){ var w=p[i].widgets(); for(var j=0;j<w.length;j++) print(w[j].type); }' | tee /workspace/appearance-results/widgets.txt
 # Subsequent first login must preserve the user's customized session.
 /usr/share/vesper/vesper-macos-theme.sh --first-login
-if grep -E '(org.vesper.*(Error|unavailable)|main.qml:.*(is not a type|is not defined|Cannot assign))' /workspace/appearance-results/plasma.log; then
+if grep -E '(org.vesper.*main.qml:[0-9]+:[0-9]+:|main.qml:.*(is not a type|is not defined|Cannot assign))' /workspace/appearance-results/plasma.log; then
     echo 'Native QML failed to load' >&2
     exit 1
 fi
