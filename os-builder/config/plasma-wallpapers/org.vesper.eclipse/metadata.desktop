@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Vesper Eclipse
+Comment=Eclipse wallpaper with native ambient clock and Store shortcut
+Type=Service
+Icon=preferences-desktop-wallpaper
+X-KDE-ServiceTypes=Plasma/Wallpaper
+X-KDE-PluginInfo-Name=org.vesper.eclipse
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=MIT
+X-Plasma-MainScript=ui/main.qml

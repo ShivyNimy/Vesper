@@ -71,6 +71,9 @@ for widget in island dock clock; do
     install_file "config/plasma-widgets/org.vesper.${widget}/metadata.desktop" "$dest/metadata.desktop"
     install_file "config/plasma-widgets/org.vesper.${widget}/contents/ui/main.qml" "$dest/contents/ui/main.qml"
 done
+mkdir -p /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui
+install_file "config/plasma-wallpapers/org.vesper.eclipse/metadata.desktop" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/metadata.desktop
+install_file "config/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml
 mkdir -p /usr/share/vesper/plasma-theme/widgets
 install_file "config/plasma-theme/metadata.desktop" /usr/share/vesper/plasma-theme/metadata.desktop
 install_file "config/plasma-theme/widgets/panel-background.svg" /usr/share/vesper/plasma-theme/widgets/panel-background.svg

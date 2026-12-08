@@ -10,6 +10,8 @@ if [[ "${1:-}" == --install-system ]]; then
     [[ $EUID -eq 0 ]] || { echo 'System setup requires sudo.' >&2; exit 1; }
     test -s "$ASSETS/plasma-vesper-layout.js"
     test -d "$ASSETS/plasma-widgets/org.vesper.dock"
+    install -d /usr/share/plasma/wallpapers
+    cp -R "$ASSETS/plasma-wallpapers/"* /usr/share/plasma/wallpapers/
     install -d /usr/share/plasma/plasmoids /usr/share/plasma/desktoptheme/vesper-glass
     cp -R "$ASSETS/plasma-widgets/"* /usr/share/plasma/plasmoids/
     cp -R "$ASSETS/plasma-theme/"* /usr/share/plasma/desktoptheme/vesper-glass/
@@ -95,10 +97,6 @@ if [[ "${1:-}" == --first-login ]]; then sleep 12; fi
 result=$("$DBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$ASSETS/plasma-vesper-layout.js")")
 printf '%s\n' "$result"
 [[ "$result" == *VESPER_LAYOUT_APPLIED* ]] || { echo "Layout failed. Backup: $backup"; exit 1; }
-# Folder View lays out freshly added widgets asynchronously. Reposition after
-# the new panels and applet have acquired their actual sizes.
-sleep 4
-"$DBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'var d=desktops(); for(var i=0;i<d.length;i++){ var g=screenGeometry(d[i].screen); var w=d[i].widgets(); for(var j=0;j<w.length;j++){ if(w[j].type==="org.vesper.clock") w[j].geometry=new QRectF((g.width-400)/2,Math.max(56,g.height*0.10),400,240); }}'
 "$DBUS" org.kde.KWin /KWin reconfigure || true
 # Panel theme may fully reload at next login; settings and layout are now saved.
 touch "$STATE/$VERSION"
