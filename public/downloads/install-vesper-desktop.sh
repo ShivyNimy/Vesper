@@ -74,6 +74,16 @@ done
 mkdir -p /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui
 install_file "config/plasma-wallpapers/org.vesper.eclipse/metadata.desktop" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/metadata.desktop
 install_file "config/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml
+# Configuration schemas and pages are required for persistent native settings.
+for resource in \
+    plasma-widgets/org.vesper.dock/contents/config/main.xml \
+    plasma-widgets/org.vesper.dock/contents/config/config.qml \
+    plasma-widgets/org.vesper.dock/contents/ui/configAppearance.qml \
+    plasma-wallpapers/org.vesper.eclipse/contents/config/main.xml \
+    plasma-wallpapers/org.vesper.eclipse/contents/ui/config.qml; do
+    mkdir -p "/usr/share/vesper/$(dirname "$resource")"
+    install_file "config/$resource" "/usr/share/vesper/$resource"
+done
 mkdir -p /usr/share/vesper/plasma-theme/widgets
 install_file "config/plasma-theme/metadata.desktop" /usr/share/vesper/plasma-theme/metadata.desktop
 install_file "config/plasma-theme/widgets/panel-background.svg" /usr/share/vesper/plasma-theme/widgets/panel-background.svg

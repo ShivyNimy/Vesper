@@ -227,3 +227,19 @@ Also collect `uname -a`, `flatpak --version`, and `vulkaninfo --summary` (if ins
 Include the app name, install source, and whether this is VirtualBox or physical
 hardware. Do not post account tokens or unrelated personal logs. These fixes do
 not constitute a claim that all third-party crashes have been resolved.
+
+### Personalize the native desktop
+
+- Right-click the Vesper dock and choose its **Configure** action → **Style & Motion**.
+  Adjust hover magnification (0–35%), transition duration (80–400 ms), glass opacity,
+  corner radius, and the active-window accent. Reduced motion disables dock zoom
+  and transitions; Plasma's global disabled-animation setting also takes precedence.
+- Right-click the desktop → **Configure Desktop and Wallpaper** → **Vesper Eclipse**.
+  Use a local image URL, dim the wallpaper, change clock size/position and 12/24-hour
+  format, or hide the clock and Store shortcut independently. Press **Apply** to save.
+- These are native Plasma settings, independent of the browser preview. Settings
+  persist in your Plasma profile; a nonpersistent live USB still loses changes at reboot.
+
+The dock uses eased press feedback and animated running-window indicators without
+continuous decorative animation or added blur passes. This aims to keep idle GPU
+work low; it is not a measured frame-rate or VirtualBox performance guarantee.
