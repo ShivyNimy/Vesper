@@ -149,3 +149,21 @@ Existing Debian/Ubuntu users can rerun the updated desktop installer; previously
 built ISOs do not include this new helper until rebuilt. Apps installed in a live
 session are not persistent across reboot without persistence. This feature does
 not apply to the website preview or guarantee compatibility with arbitrary apps.
+
+### Curated Linux-only Store
+
+The Store now lists 21 optional native Linux Flatpak apps with browser-accessible
+Flathub download pages (including Blender, VLC, LibreOffice, Krita, GIMP and
+Spotify). Both the website catalog and the installed GTK Store use the same
+selection. Windows/Android entries, compatibility-layer launchers and broad
+external-store discovery were removed from the Store. The standalone CLI's
+advanced compatibility commands are unchanged. Sober is excluded because its
+Roblox gameplay on Vesper remains unverified. YouTube and WhatsApp Web are
+websites, not native downloadable entries in this catalog.
+
+The web Store opens real download pages and never pretends to install native
+software. If the preview blocks external tabs, copy the displayed download URL.
+The installed GTK Store also offers native Flatpak installation. These entries
+have Linux distribution sources, not a promise of universal hardware support or
+completed Vesper runtime testing. Existing downloaded ISOs require a rebuild or
+Store update to receive this smaller catalog.
