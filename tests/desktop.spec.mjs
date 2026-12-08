@@ -101,6 +101,17 @@ test('Store Open action uses the same browser handoff', async ({page, context}) 
   await stubDestination(context);
   await page.goto('/desktop');
   await page.getByRole('button', {name:'Vesper Store', exact:true}).click();
-  await page.getByPlaceholder(/Filter .* verified apps/).fill('Chromium');
+  await page.getByPlaceholder(/Filter .* Linux apps/).fill('Chromium');
   await expectBrowserTab(page, () => page.getByRole('button', {name:'Open', exact:true}).first().click());
+});
+
+
+test('Store offers only curated Linux downloads, not simulated installation', async ({page}) => {
+  await page.goto('/desktop');
+  await page.getByRole('button', {name:'Vesper Store', exact:true}).click();
+  await page.getByLabel('Search Linux apps').fill('Blender');
+  await expect(page.getByRole('link', {name:'Download Blender 4.3 for Linux'})).toHaveAttribute('href', 'https://flathub.org/apps/org.blender.Blender');
+  await expect(page.getByRole('button', {name:'Install', exact:true})).toHaveCount(0);
+  await page.getByLabel('Search Linux apps').fill('Photoshop');
+  await expect(page.getByRole('status')).toHaveText(/No Linux apps match/);
 });

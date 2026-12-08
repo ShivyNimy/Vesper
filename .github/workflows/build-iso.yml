@@ -3,6 +3,19 @@ name: Build Vesper OS (Bootable ISO & Bare-Metal Kernel)
 on:
   workflow_dispatch:
     inputs:
+      inspect_installer:
+        description: "Inspect downloaded-app integration log"
+        type: boolean
+        default: false
+      inspect_vm:
+        description: "Inspect VM test logs instead of build logs"
+        type: boolean
+        default: false
+      iso_test_run_id:
+        description: "VM test only: prior successful amd64 ISO build run ID"
+        required: false
+        default: ""
+        type: string
       inspect_run_id:
         description: "Diagnostics only: prior run ID whose ISO log should be inspected"
         required: false
@@ -35,25 +48,53 @@ permissions:
   actions: read
 
 jobs:
+  test-iso-browser:
+    if: github.event_name == 'workflow_dispatch' && inputs.iso_test_run_id != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: vesper-os-1.0-twilight-amd64
+          run-id: ${{ inputs.iso_test_run_id }}
+          github-token: ${{ github.token }}
+          path: iso-test
+      - name: Boot ISO and launch native Chromium
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 tesseract-ocr
+          if [ -e /dev/kvm ]; then sudo chmod a+rw /dev/kvm; fi
+          set -o pipefail
+          python3 os-builder/tests/boot-browser.py 2>&1 | tee vm-browser-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vm-browser-proof
+          path: |
+            vm-browser-results/
+            vm-browser-test.log
+          retention-days: 7
   inspect-iso:
     if: github.event_name == 'workflow_dispatch' && inputs.inspect_run_id != ''
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: desktop-iso-build-log
+          name: ${{ inputs.inspect_installer && 'downloaded-app-installation-log' || inputs.inspect_vm && 'vm-browser-proof' || 'desktop-iso-build-log' }}
           run-id: ${{ inputs.inspect_run_id }}
           github-token: ${{ github.token }}
           path: diagnostics
       - run: |
           python3 - <<'PYTHON'
           from pathlib import Path
-          text = '\n'.join(Path('diagnostics/iso-build.log').read_text(errors='replace').splitlines()[-65:])
+          logs = list(Path('diagnostics').rglob('*.log')) + list(Path('diagnostics').rglob('*.txt'))
+          text = '\n'.join(str(p) + '\n' + '\n'.join(p.read_text(errors='replace').splitlines()[-8:]) for p in logs)
           text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
           print('::notice title=ISO failure tail::' + text)
           PYTHON
   build-baremetal-kernel:
-    if: inputs.inspect_run_id == '' || github.event_name != 'workflow_dispatch'
+    if: (inputs.inspect_run_id == '' && inputs.iso_test_run_id == '') || github.event_name != 'workflow_dispatch'
     name: Build & QEMU-Boot Vesper Bare-Metal Kernel (.img + .iso)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -225,8 +266,27 @@ jobs:
             public/downloads/vesper-pkg
             public/downloads/SHA256SUMS.txt
 
+  test-downloaded-apps:
+    if: (inputs.inspect_run_id == '' && inputs.iso_test_run_id == '') || github.event_name != 'workflow_dispatch'
+    name: Install and run a downloaded Linux app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test real local package installation
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/workspace" -w /workspace debian:bookworm \
+            bash os-builder/tests/install-downloads.sh 2>&1 | tee installer-test.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: downloaded-app-installation-log
+          path: installer-test.log
+          retention-days: 7
+
   test-native-browser:
-    if: inputs.inspect_run_id == '' || github.event_name != 'workflow_dispatch'
+    if: (inputs.inspect_run_id == '' && inputs.iso_test_run_id == '') || github.event_name != 'workflow_dispatch'
     name: Test real Debian Chromium rendering
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -246,7 +306,7 @@ jobs:
 
   build-iso:
     name: Build Standalone Vesper OS 1.0 Desktop ISO
-    needs: [build-baremetal-kernel, test-native-browser]
+    needs: [build-baremetal-kernel, test-native-browser, test-downloaded-apps]
     if: startsWith(github.ref, 'refs/tags/v') || inputs.build_full_iso == true || github.event_name != 'workflow_dispatch'
     runs-on: ${{ inputs.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 90

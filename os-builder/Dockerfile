@@ -18,8 +18,11 @@ RUN if [ -f /etc/apt/sources.list.d/debian.sources ]; then \
     elif [ "$ARCH" = "arm64" ]; then \
       BOOT_PKGS="$BOOT_PKGS grub-efi-arm64-bin"; \
     fi && \
-    apt-get update && apt-get install -y --no-install-recommends \
+    apt-get update && apt-get install -y \
       live-build \
+      cpio \
+      rsync \
+      file \
       debootstrap \
       squashfs-tools \
       xorriso \

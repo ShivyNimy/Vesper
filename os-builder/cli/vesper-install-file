@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Explicit, user-confirmed installation of local downloads; never auto-execute."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+
+def plan(path):
+    path = Path(path).expanduser().resolve(strict=True)
+    if not path.is_file():
+        raise ValueError('Choose a regular installer file.')
+    ext = path.suffix.lower()
+    if ext == '.deb':
+        arch = subprocess.check_output(['dpkg-deb', '-f', str(path), 'Architecture'], text=True).strip()
+        host = subprocess.check_output(['dpkg', '--print-architecture'], text=True).strip()
+        if arch not in ('all', host):
+            raise ValueError(f'This package is for {arch}; this computer uses {host}.')
+        return ['sudo', 'apt-get', 'install', '--', str(path)], 'APT will request administrator approval. Package scripts can change your system.'
+    if ext in ('.flatpak', '.flatpakref'):
+        return ['flatpak', 'install', '--user', '--', str(path)], 'Flatpak will show the application permissions and request confirmation.'
+    if ext in ('.exe', '.msi'):
+        return ['wine', *(['msiexec', '/i'] if ext == '.msi' else []), str(path)], 'Runs this Windows installer through Wine. Compatibility is not guaranteed; Wine is not a security sandbox.'
+    if ext == '.apk':
+        return ['waydroid', 'app', 'install', str(path)], 'Requires an initialized, running Waydroid session. Not all Android apps are compatible.'
+    if ext == '.appimage':
+        return None, 'Copies this AppImage into ~/Applications and makes it executable. It will NOT be launched automatically.'
+    raise ValueError('Unsupported installer. Choose .deb, .flatpakref, .flatpak, .AppImage, .exe, .msi or .apk. macOS and split APK packages are not supported here.')
+
+
+def main():
+    if os.geteuid() == 0:
+        raise ValueError('Run this installer as your normal desktop user, not as root. APT requests sudo only when needed.')
+    if len(sys.argv) > 2:
+        raise ValueError('Open one downloaded installer at a time.')
+    if len(sys.argv) == 2:
+        filename = sys.argv[1]
+    else:
+        if not shutil.which('zenity'):
+            raise ValueError('File picker unavailable. Run: vesper-install-file /path/to/download')
+        chosen = subprocess.run(['zenity', '--file-selection', '--title=Choose a downloaded app', '--filename=' + str(Path.home() / 'Downloads') + '/'], capture_output=True, text=True)
+        if chosen.returncode:
+            return
+        filename = chosen.stdout.strip()
+    path = Path(filename).expanduser().resolve(strict=True)
+    command, explanation = plan(path)
+    if command and not shutil.which(command[0]):
+        raise ValueError(f'Missing runtime: {command[0]}. Install/configure it first; this file has not been executed.')
+    print(f'\nInstaller: {path}\n\n{explanation}\n\nOnly install files from publishers you trust.\nLive-session changes disappear after reboot unless persistence is configured.\n', flush=True)
+    if input('Type INSTALL to proceed, or press Enter to cancel: ').strip() != 'INSTALL':
+        print('Cancelled. No installer executed.')
+        return
+    if command:
+        result = subprocess.run(command, check=False)
+        if result.returncode:
+            raise ValueError(f'Installer exited with code {result.returncode}. Review the output above; installation was not confirmed.')
+        print('Installer command completed. Find the app in the application menu; Windows installers may require additional steps.')
+    else:
+        destination = Path.home() / 'Applications' / path.name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        if destination.exists():
+            raise ValueError(f'{destination} already exists. Rename or remove it yourself before retrying; nothing was overwritten.')
+        # Exclusive creation prevents replacing an existing application or symlink.
+        with path.open('rb') as source, destination.open('xb') as target:
+            shutil.copyfileobj(source, target)
+        destination.chmod(0o700)
+        print(f'Installed to {destination}. Open it from Files to run. Architecture, FUSE and system-library compatibility still apply.')
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        print(f'\nInstallation stopped: {error}', file=sys.stderr)
+        sys.exit(1)
+    except (EOFError, KeyboardInterrupt):
+        print('\nCancelled.')
+    finally:
+        if sys.stdin.isatty():
+            try:
+                input('\nPress Enter to close...')
+            except (EOFError, KeyboardInterrupt):
+                pass

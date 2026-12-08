@@ -6,7 +6,7 @@ const source = readFileSync('src/data/storeCatalog.ts', 'utf8');
 const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ES2022 } }).outputText;
 const { STORE_CATALOG } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
 assert.deepEqual(STORE_CATALOG.filter(a => a.defaultInstalled).map(a => a.slug), ['chromium']);
-for (const slug of ['spotify', 'whatsapp', 'vscode']) {
+for (const slug of ['spotify', 'blender', 'vscode']) {
   assert.ok(STORE_CATALOG.some(a => a.slug === slug), `${slug} stays in the Store`);
 }
 
@@ -20,7 +20,7 @@ function restored(values) {
 }
 assert.deepEqual(restored({}), ['chromium']);
 assert.deepEqual(restored({vesper_installed_apps_v2: '["spotify","whatsapp","vscode","discord"]'}), ['chromium', 'discord']);
-assert.deepEqual(restored({vesper_installed_apps_v3: '["spotify","whatsapp"]'}), ['spotify', 'whatsapp']);
+assert.deepEqual(restored({vesper_installed_apps_v3: '["spotify","whatsapp"]'}), ['spotify']);
 assert.deepEqual(restored({vesper_installed_apps_v3: '[]'}), []);
 assert.deepEqual(restored({vesper_installed_apps_v3: '{broken'}), ['chromium']);
 assert.deepEqual(restored({vesper_installed_apps_v3: '[42,"unknown","chrome"]'}), ['chromium']);
@@ -59,3 +59,8 @@ console.log('Browser handoff success, blocked popup and exception checks passed.
 
 const isoBuilder = readFileSync('os-builder/build-iso.sh', 'utf8');
 assert.ok(!/^mkdir .*config\/bootloaders\/grub-pc/m.test(isoBuilder), 'Do not mask live-build default GRUB templates with an empty override directory');
+
+assert.equal(STORE_CATALOG.length, 21);
+assert.ok(STORE_CATALOG.every(a => a.layer === 'linux' && a.backend === 'flatpak' && a.downloadUrl === `https://flathub.org/apps/${a.id}`));
+assert.deepEqual(STORE_CATALOG.map(a => a.slug).sort(), nativeCatalog.map(a => a.slug).sort());
+for (const slug of ['whatsapp','photoshop','sober','steam','davinci','docker']) assert.ok(!STORE_CATALOG.some(a => a.slug === slug));

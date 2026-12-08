@@ -29,7 +29,7 @@ if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
     exit 1
 fi
 
-for dep in lb mksquashfs xorriso debootstrap; do
+for dep in lb mksquashfs xorriso debootstrap cpio rsync file; do
     if ! command -v "$dep" >/dev/null 2>&1; then
         echo "Missing required tool: $dep" >&2
         echo "Install on Debian/Ubuntu with:" >&2
@@ -110,6 +110,9 @@ mkdir -p \
     "${CHROOT_INC}/usr/share/backgrounds/vesper" \
     "${CHROOT_INC}/usr/share/plymouth/themes/vesper"
 
+install -m 0755 "${SCRIPT_DIR}/cli/vesper-install-file" "${CHROOT_INC}/usr/local/bin/vesper-install-file"
+cp "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/usr/share/applications/vesper-install-file.desktop"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/etc/skel/Desktop/vesper-install-file.desktop"
 cp "${SCRIPT_DIR}/config/setup-chromium.sh" "${CHROOT_INC}/usr/share/vesper/setup-chromium.sh"
 cp "${SCRIPT_DIR}/config/os-release" "${CHROOT_INC}/etc/os-release"
 cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"

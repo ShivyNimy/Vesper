@@ -1,13 +1,5 @@
 #!/usr/bin/env python3
-"""
-Vesper Store 2.0 — Native Linux Unified Software Center (GTK4 / Libadwaita)
-Combines:
-  • Verified curated catalog (catalog.json)
-  • Live upstream search: Flathub API v2 (~2,800+ Linux apps), Debian APT (~64,000+ pkgs),
-    F-Droid API (~4,000+ Android FOSS APKs), and Windows WinGet API (winget.run)
-  • One-click gateway to the FULL Google Play Store (~1.58M–3.95M apps) via Waydroid + Aurora Store
-  • One-click gateway to Windows / Microsoft Store via Bottles (Wine/DXVK) + local .exe/.msi/.apk installer
-"""
+"""Vesper Store — curated native Linux downloads, available through a browser."""
 
 import json
 import os
@@ -30,156 +22,15 @@ def load_catalog():
     for path in CATALOG_CANDIDATES:
         if path.exists():
             with path.open("r", encoding="utf-8") as fh:
-                return json.load(fh)
+                return [app for app in json.load(fh)
+                        if app.get('layer') == 'linux' and app.get('backend') == 'flatpak' and app.get('download_url')]
     return []
 
 
 def live_search_upstream(query: str):
-    """Query real upstream registries concurrently (best-effort, skips offline sources)."""
-    results = []
-    lock = threading.Lock()
-
-    def add(items):
-        with lock:
-            results.extend(items)
-
-    def fetch_flathub():
-        try:
-            req = urllib.request.Request(
-                "https://flathub.org/api/v2/search",
-                data=json.dumps({"query": query, "hits_per_page": 12}).encode("utf-8"),
-                headers={"Content-Type": "application/json", "User-Agent": "VesperStore/2.0"},
-                method="POST",
-            )
-            with urllib.request.urlopen(req, timeout=7) as r:
-                data = json.load(r)
-            out = []
-            for h in data.get("hits", []):
-                aid = h.get("app_id", "")
-                if not aid:
-                    continue
-                out.append({
-                    "slug": aid,
-                    "id": aid,
-                    "name": h.get("name", aid),
-                    "developer": h.get("developer_name", "Flathub"),
-                    "layer": "linux",
-                    "source_label": "Flathub Live",
-                    "backend": "flatpak",
-                    "install_ref": aid,
-                    "category": "Live",
-                    "size": "Flatpak",
-                    "rating": 4.8,
-                    "tagline": h.get("summary", "Linux Flatpak application"),
-                })
-            add(out)
-        except Exception:
-            pass
-
-    def fetch_fdroid():
-        try:
-            q = urllib.parse.quote(query)
-            req = urllib.request.Request(
-                f"https://search.f-droid.org/api/search_apps?q={q}",
-                headers={"User-Agent": "VesperStore/2.0"},
-            )
-            with urllib.request.urlopen(req, timeout=7) as r:
-                data = json.load(r)
-            out = []
-            for a in data.get("apps", [])[:12]:
-                pkg = a.get("url", "").rstrip("/").split("/")[-1]
-                if not pkg:
-                    continue
-                out.append({
-                    "slug": pkg,
-                    "id": pkg,
-                    "name": a.get("name", pkg),
-                    "developer": "F-Droid FOSS",
-                    "layer": "android",
-                    "source_label": "F-Droid Live",
-                    "backend": "fdroid",
-                    "install_ref": pkg,
-                    "category": "Live",
-                    "size": "APK",
-                    "rating": 4.7,
-                    "tagline": a.get("summary", "Open-source Android app"),
-                })
-            add(out)
-        except Exception:
-            pass
-
-    def fetch_winget():
-        try:
-            q = urllib.parse.quote(query)
-            req = urllib.request.Request(
-                f"https://api.winget.run/v2/packages?query={q}&take=12",
-                headers={"User-Agent": "VesperStore/2.0"},
-            )
-            with urllib.request.urlopen(req, timeout=7) as r:
-                data = json.load(r)
-            out = []
-            for p in data.get("Packages", []):
-                pid = p.get("Id", "")
-                latest = p.get("Latest", {})
-                if not pid:
-                    continue
-                out.append({
-                    "slug": pid,
-                    "id": pid,
-                    "name": latest.get("Name", pid),
-                    "developer": latest.get("Publisher", "WinGet"),
-                    "layer": "windows",
-                    "source_label": "WinGet Live",
-                    "backend": "winget",
-                    "install_ref": pid,
-                    "category": "Live",
-                    "size": "Win32",
-                    "rating": 4.6,
-                    "tagline": (latest.get("Description") or "Windows desktop package")[:110],
-                })
-            add(out)
-        except Exception:
-            pass
-
-    def fetch_apt():
-        if not shutil.which("apt-cache"):
-            return
-        try:
-            proc = subprocess.run(
-                ["apt-cache", "search", query],
-                capture_output=True, text=True, timeout=5, check=False,
-            )
-            out = []
-            for line in proc.stdout.splitlines()[:10]:
-                if " - " in line:
-                    pkg, desc = line.split(" - ", 1)
-                    out.append({
-                        "slug": pkg.strip(),
-                        "id": pkg.strip(),
-                        "name": pkg.strip(),
-                        "developer": "Debian APT",
-                        "layer": "linux",
-                        "source_label": "APT Repo",
-                        "backend": "apt",
-                        "install_ref": pkg.strip(),
-                        "category": "Live",
-                        "size": "DEB",
-                        "rating": 4.7,
-                        "tagline": desc.strip()[:110],
-                    })
-            add(out)
-        except Exception:
-            pass
-
-    threads = [
-        threading.Thread(target=fn, daemon=True)
-        for fn in (fetch_flathub, fetch_fdroid, fetch_winget, fetch_apt)
-    ]
-    for t in threads:
-        t.start()
-    for t in threads:
-        t.join(timeout=8)
-    return results
+    """Search only the curated catalog; never reintroduce unsupported platforms."""
+    return [a for a in load_catalog() if query.lower() in
+            f"{a['name']} {a['id']} {a['tagline']}".lower()]
 
 
 def run_install_command(app_entry, on_done):
@@ -234,14 +85,14 @@ def launch_gtk_app():
 
             header = Adw.HeaderBar()
             header.set_title_widget(
-                Adw.WindowTitle(title="Vesper Store", subtitle="Flathub • APT • WinGet/Wine • Play Store/Waydroid")
+                Adw.WindowTitle(title="Vesper Store", subtitle="Curated Linux downloads • Flathub")
             )
 
-            live_btn = Gtk.Button(label="Search Live Stores")
+            live_btn = Gtk.Button(label="Search Linux Apps")
             live_btn.connect("clicked", self.on_live_search_clicked)
             header.pack_end(live_btn)
 
-            self.search_entry = Gtk.SearchEntry(placeholder_text="Search verified or millions of live apps...")
+            self.search_entry = Gtk.SearchEntry(placeholder_text="Search curated Linux apps...")
             self.search_entry.connect("search-changed", self.on_search_changed)
             self.search_entry.connect("activate", lambda _e: self.on_live_search_clicked(None))
             header.pack_end(self.search_entry)
@@ -257,11 +108,8 @@ def launch_gtk_app():
             sidebar = Gtk.ListBox()
             sidebar.add_css_class("navigation-sidebar")
             for key, label in [
-                ("all", f"Verified ({len(self.catalog)})"),
+                ("all", f"Linux apps ({len(self.catalog)})"),
                 ("linux", "Linux Native"),
-                ("windows", "Windows / MS Store"),
-                ("android", "Android / Play Store"),
-                ("live", "Live Upstream Results"),
             ]:
                 row = Gtk.ListBoxRow()
                 row._layer_key = key
@@ -272,15 +120,6 @@ def launch_gtk_app():
             sidebar.select_row(sidebar.get_row_at_index(0))
             sidebar_box.append(sidebar)
 
-            # Direct full-store gateway buttons
-            gateways = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_start=12, margin_end=12, margin_bottom=12)
-            play_btn = Gtk.Button(label="Open Full Play Store (Aurora)")
-            play_btn.connect("clicked", self.on_open_aurora)
-            win_btn = Gtk.Button(label="Open Bottles (EXE / MSI)")
-            win_btn.connect("clicked", self.on_open_bottles)
-            gateways.append(play_btn)
-            gateways.append(win_btn)
-            sidebar_box.append(gateways)
             split.append(sidebar_box)
 
             scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
@@ -300,27 +139,13 @@ def launch_gtk_app():
             split.append(scroll)
 
             self.status_bar = Gtk.Label(
-                label=f"Ready — {len(self.catalog)} verified apps + live Flathub/APT/F-Droid/WinGet & Aurora Play Store bridge",
+                label=f"{len(self.catalog)} optional Linux apps. Check hardware requirements; not individually tested on Vesper.",
                 xalign=0, margin_start=14, margin_end=14, margin_top=6, margin_bottom=6,
             )
             self.status_bar.add_css_class("dim-label")
             root.append(self.status_bar)
             self.sidebar = sidebar
             self.render_apps()
-
-        def on_open_aurora(self, _btn):
-            if shutil.which("waydroid"):
-                subprocess.Popen(["waydroid", "app", "launch", "com.aurora.store"])
-                self.status_bar.set_text("Launched Aurora Store inside Waydroid (full live Google Play catalog).")
-            else:
-                self.status_bar.set_text("Run 'sudo vesper-pkg setup-stores android && sudo vesper-pkg setup-stores aurora' first.")
-
-        def on_open_bottles(self, _btn):
-            if shutil.which("flatpak"):
-                subprocess.Popen(["flatpak", "run", "com.usebottles.bottles"])
-                self.status_bar.set_text("Launched Bottles for Windows .exe / .msi / DXVK apps.")
-            else:
-                self.status_bar.set_text("Run 'sudo vesper-pkg setup-stores windows' first.")
 
         def on_layer_selected(self, _listbox, row):
             if row is not None:
@@ -333,26 +158,11 @@ def launch_gtk_app():
                 self.render_apps()
 
         def on_live_search_clicked(self, _btn):
-            q = self.search_entry.get_text().strip()
-            if not q:
-                self.status_bar.set_text("Type an app name first to search Flathub, APT, F-Droid & WinGet live.")
-                return
-            self.status_bar.set_text(f"Searching Flathub, APT, F-Droid & WinGet live for '{q}'...")
-
-            def worker():
-                hits = live_search_upstream(q)
-
-                def done():
-                    self.live_results = hits
-                    self.active_layer = "live"
-                    self.sidebar.select_row(self.sidebar.get_row_at_index(4))
-                    self.render_apps()
-                    self.status_bar.set_text(f"Found {len(hits)} live upstream packages for '{q}'.")
-                    return False
-
-                GLib.idle_add(done)
-
-            threading.Thread(target=worker, daemon=True).start()
+            self.query = self.search_entry.get_text().strip().lower()
+            self.active_layer = "all"
+            self.sidebar.select_row(self.sidebar.get_row_at_index(0))
+            self.render_apps()
+            self.status_bar.set_text(f"Searching {len(self.catalog)} curated Linux apps. Check each download page for requirements.")
 
         def render_apps(self):
             child = self.grid.get_first_child()
@@ -392,6 +202,8 @@ def launch_gtk_app():
                 inner.append(title)
                 inner.append(meta)
                 inner.append(desc)
+                download = Gtk.LinkButton(uri=item['download_url'], label="Linux download page")
+                inner.append(download)
                 inner.append(btn)
                 card.append(inner)
                 self.grid.append(card)
@@ -425,7 +237,7 @@ def launch_gtk_app():
 
 def launch_cli_fallback(args):
     catalog = load_catalog()
-    print(f"Vesper Store 2.0 (CLI — {len(catalog)} verified apps + live upstream search)")
+    print(f"Vesper Store 2.0 (CLI — {len(catalog)} curated Linux apps)")
     print("=" * 74)
     if len(args) >= 2 and args[0] == "search":
         q = args[1]
@@ -441,7 +253,7 @@ def launch_cli_fallback(args):
 
     for item in catalog:
         print(f"[{item['layer'].upper():7}] {item['name']:<24} ({item['size']:>6}) — {item['tagline']}")
-    print("\nFor live millions-of-apps access: vesper-pkg search <q> --source=all  |  vesper-pkg play <q>")
+    print("\nOpen an app download_url in your browser, or install its Linux Flatpak through Vesper Store.")
 
 
 if __name__ == "__main__":

@@ -132,3 +132,38 @@ shortcut supports single-click and keyboard activation. A denied new tab display
 an explicit warning and a selectable/copyable URL; it does not claim the browser
 opened. If the surrounding preview forbids popups, only its host can grant that
 permission. Opening the preview standalone or copying the URL is the fallback.
+
+### Installing apps downloaded through Chromium
+
+On future Linux ISO builds, open **Install Downloaded App** from the application
+menu (or right-click a supported download → Open With → Install Downloaded App).
+Select a file, read the compatibility/security warning, then type `INSTALL` to
+proceed. The tool never runs a download automatically. It accepts Debian packages
+with a matching architecture, Flatpak bundles/references, AppImages, Windows
+EXE/MSI via an installed Wine runtime, and APKs via a configured Waydroid session.
+Missing runtimes and unsupported formats produce errors rather than a fake success.
+AppImages are copied to `~/Applications`, not automatically executed. Native
+package managers retain their own approval prompts. Only use trusted publishers.
+
+Existing Debian/Ubuntu users can rerun the updated desktop installer; previously
+built ISOs do not include this new helper until rebuilt. Apps installed in a live
+session are not persistent across reboot without persistence. This feature does
+not apply to the website preview or guarantee compatibility with arbitrary apps.
+
+### Curated Linux-only Store
+
+The Store now lists 21 optional native Linux Flatpak apps with browser-accessible
+Flathub download pages (including Blender, VLC, LibreOffice, Krita, GIMP and
+Spotify). Both the website catalog and the installed GTK Store use the same
+selection. Windows/Android entries, compatibility-layer launchers and broad
+external-store discovery were removed from the Store. The standalone CLI's
+advanced compatibility commands are unchanged. Sober is excluded because its
+Roblox gameplay on Vesper remains unverified. YouTube and WhatsApp Web are
+websites, not native downloadable entries in this catalog.
+
+The web Store opens real download pages and never pretends to install native
+software. If the preview blocks external tabs, copy the displayed download URL.
+The installed GTK Store also offers native Flatpak installation. These entries
+have Linux distribution sources, not a promise of universal hardware support or
+completed Vesper runtime testing. Existing downloaded ISOs require a rebuild or
+Store update to receive this smaller catalog.
