@@ -6,15 +6,16 @@ import org.kde.plasma.plasmoid 2.0
 import org.kde.taskmanager 0.1 as TaskManager
 
 Item {
+    Plasmoid.preferredRepresentation: Plasmoid.fullRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Plasmoid.fullRepresentation: Item {
     id: root
     Layout.fillWidth: true
     Layout.minimumWidth: 360
     Layout.preferredWidth: 720
     Layout.minimumHeight: 92
-    Plasmoid.preferredRepresentation: Plasmoid.fullRepresentation
-    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     // Respect Plasma's animation-speed/reduced-animation preference.
-    property bool motion: units.longDuration > 0
+    property bool motion: PlasmaCore.Units.longDuration > 0
     property real pointerX: -1000
     property bool hovering: false
     readonly property real slot: Math.min(62, (width - 36) / Math.max(1, tasks.count + 1))
@@ -113,4 +114,5 @@ Item {
             }
         }
     }
+}
 }

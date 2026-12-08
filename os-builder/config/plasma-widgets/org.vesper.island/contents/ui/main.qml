@@ -6,13 +6,14 @@ import org.kde.plasma.components 3.0 as PC
 import org.kde.plasma.plasmoid 2.0
 
 Item {
+    Plasmoid.preferredRepresentation: Plasmoid.fullRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    Plasmoid.fullRepresentation: Item {
     id: root
     Layout.fillWidth: true
     Layout.minimumWidth: 500
     Layout.preferredWidth: 1200
     Layout.minimumHeight: 44
-    Plasmoid.preferredRepresentation: Plasmoid.fullRepresentation
-    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     property date now: new Date()
     Timer { interval: 1000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
     PlasmaCore.DataSource {
@@ -62,4 +63,5 @@ Item {
             }
         }
     }
+}
 }
