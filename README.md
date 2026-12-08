@@ -167,3 +167,21 @@ The installed GTK Store also offers native Flatpak installation. These entries
 have Linux distribution sources, not a promise of universal hardware support or
 completed Vesper runtime testing. Existing downloaded ISOs require a rebuild or
 Store update to receive this smaller catalog.
+
+### Native desktop appearance repair (existing ISO installs)
+
+The native Plasma desktop now applies its layout **in each user's actual session**,
+not in the ISO builder's root home. It uses bundled Breeze Dark assets, the same
+Obsidian Bloom wallpaper as the preview, a top menu/status bar, centered floating
+dock, left-side close/minimize/maximize controls, Inter typography and KWin blur.
+This is a native Plasma interpretation, not the React preview's exact animations,
+widgets or colored macOS traffic-light buttons. VM graphics may limit blur.
+
+To update an existing Vesper desktop without reinstalling or changing apps:
+extract the latest builder kit, open a terminal inside the extracted folder and run
+`sudo bash update-appearance.sh`. Then log out and back in. Alternatively run
+`/usr/share/vesper/vesper-macos-theme.sh --ask` **without sudo** in the Plasma session.
+This replaces panels and wallpaper after confirmation; user files/apps are unchanged.
+Settings are backed up to `~/.local/state/vesper/backup-*`; diagnostic output is in
+`~/.local/state/vesper/appearance.log`. The first-login marker is written only after
+Plasma confirms success. Later logins preserve the user's customizations.

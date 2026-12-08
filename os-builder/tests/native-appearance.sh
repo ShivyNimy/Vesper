@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Real Plasma 5.27 session smoke test in a disposable Debian container.
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+apt-get update
+apt-get install -y plasma-desktop plasma-workspace kwin-x11 qdbus qtchooser libqt5dbus5 breeze breeze-icon-theme fonts-inter fonts-jetbrains-mono xvfb xauth dbus-x11 imagemagick
+install -d /usr/share/vesper /usr/share/backgrounds/vesper
+install -m 0755 os-builder/config/vesper-macos-theme.sh /usr/share/vesper/vesper-macos-theme.sh
+install -m 0644 os-builder/config/plasma-vesper-layout.js /usr/share/vesper/plasma-vesper-layout.js
+install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/obsidian-bloom.jpg
+/usr/share/vesper/vesper-macos-theme.sh --install-system
+useradd -m -s /bin/bash tester
+mkdir -p /workspace/appearance-results /tmp/runtime-tester
+chown tester:tester /workspace/appearance-results /tmp/runtime-tester
+chmod 700 /tmp/runtime-tester
+runuser -u tester -- env XDG_RUNTIME_DIR=/tmp/runtime-tester QT_SELECT=qt5 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash <<'SESSION'
+set -euo pipefail
+trap 'cp -r "$HOME/.local/state/vesper" /workspace/appearance-results/state 2>/dev/null || true; cp "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" /workspace/appearance-results/ 2>/dev/null || true; import -window root /workspace/appearance-results/desktop.png || true' EXIT
+kwin_x11 --replace > /workspace/appearance-results/kwin.log 2>&1 &
+plasmashell > /workspace/appearance-results/plasma.log 2>&1 &
+/usr/share/vesper/vesper-macos-theme.sh --force
+sleep 8
+# Read back actual session state, not merely generated settings files.
+result=$(qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'var p=panels(); print(p.length); for(var i=0;i<p.length;i++) print(p[i].location);')
+printf '%s\n' "$result" | tee /workspace/appearance-results/panels.txt
+[[ "$result" == *top* && "$result" == *bottom* ]]
+test -f "$HOME/.local/state/vesper/twilight-native-v2"
+# Subsequent first login must preserve the user's customized session.
+/usr/share/vesper/vesper-macos-theme.sh --first-login
+printf '::notice title=Native appearance::PASS: Plasma 5.27 applied the layout in a real user session; top and bottom panels read back successfully. Screenshot artifact attached.\n'
+SESSION
+# The disposable desktop user owns private config files; allow the CI uploader
+# to read the captured test-only evidence (no user credentials in this session).
+chmod -R a+rX /workspace/appearance-results

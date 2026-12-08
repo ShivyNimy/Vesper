@@ -119,6 +119,7 @@ cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
 cp "${SCRIPT_DIR}/vesper-store/catalog.json" "${CHROOT_INC}/usr/share/vesper-store/catalog.json"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/usr/share/applications/vesper-store.desktop"
+cp "${SCRIPT_DIR}/config/plasma-vesper-layout.js" "${CHROOT_INC}/usr/share/vesper/plasma-vesper-layout.js"
 cp "${SCRIPT_DIR}/config/vesper-macos-theme.sh" "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh"
 cp "${SCRIPT_DIR}/config/setup-compat-layers.sh" "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.plymouth" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
@@ -191,7 +192,7 @@ systemctl enable NetworkManager || true
 systemctl enable bluetooth || true
 systemctl enable sddm || true
 
-/usr/share/vesper/vesper-macos-theme.sh || true
+/usr/share/vesper/vesper-macos-theme.sh --install-system
 HOOK
 chmod +x config/hooks/live/0100-vesper-setup.hook.chroot
 
