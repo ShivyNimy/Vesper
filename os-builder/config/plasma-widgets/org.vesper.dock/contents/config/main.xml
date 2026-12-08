@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General">
+<entry name="Magnification" type="Double"><default>0.24</default></entry>
+<entry name="AnimationDuration" type="Int"><default>180</default></entry>
+<entry name="ReducedMotion" type="Bool"><default>false</default></entry>
+<entry name="GlassOpacity" type="Double"><default>0.94</default></entry>
+<entry name="AccentColor" type="String"><default>#9caffe</default></entry>
+<entry name="CornerRadius" type="Int"><default>26</default></entry>
+</group></kcfg>

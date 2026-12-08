@@ -15,7 +15,8 @@ Item {
     Layout.preferredWidth: 720
     Layout.minimumHeight: 92
     // Respect Plasma's animation-speed/reduced-animation preference.
-    property bool motion: PlasmaCore.Units.longDuration > 0
+    property bool motion: PlasmaCore.Units.longDuration > 0 && !plasmoid.configuration.ReducedMotion
+    readonly property int duration: motion ? plasmoid.configuration.AnimationDuration : 0
     property real pointerX: -1000
     property bool hovering: false
     readonly property real slot: Math.min(62, (width - 36) / Math.max(1, tasks.count + 1))
@@ -42,7 +43,8 @@ Item {
     Rectangle {
         id: glass
         anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 3
-        width: Math.min(root.width - 4, row.width + 26); height: 70; radius: 26
+        width: Math.min(root.width - 4, row.width + 26); height: 70; radius: plasmoid.configuration.CornerRadius
+        opacity: plasmoid.configuration.GlassOpacity
         gradient: Gradient { GradientStop { position: 0; color: "#ee202635" } GradientStop { position: 1; color: "#ee0d111e" } }
         border.width: 1; border.color: "#667c849d"
         Rectangle { anchors { left: parent.left; right: parent.right; top: parent.top; margins: 20 } height: 1; color: "#607f879e" }
@@ -62,7 +64,7 @@ Item {
                     }
                 }
                 scale: launchMouse.containsMouse && root.motion ? 1.14 : 1
-                Behavior on scale { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
                 MouseArea { id: launchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: runner.connectSource("qdbus org.kde.krunner /App display") }
                 Accessible.name: "Search installed applications"; Accessible.role: Accessible.Button
                 Accessible.onPressAction: runner.connectSource("qdbus org.kde.krunner /App display")
@@ -79,7 +81,7 @@ Item {
                 property bool active: model.IsActive === true
                 property bool running: model.IsWindow === true
                 property real distance: Math.abs(root.pointerX - (tile.x + row.x + width/2))
-                property real zoom: root.motion && root.hovering ? 1 + 0.24 * Math.exp(-distance * distance / 4500) : 1
+                property real zoom: root.motion && root.hovering ? 1 + plasmoid.configuration.Magnification * Math.exp(-distance * distance / 4500) : 1
                 property color tint: launcher.indexOf("vesper-store") >= 0 ? "#517fff" : launcher.indexOf("dolphin") >= 0 ? "#299ec5" : launcher.indexOf("kate") >= 0 ? "#e6af45" : launcher.indexOf("chromium") >= 0 ? "#3b72bf" : launcher.indexOf("install-file") >= 0 ? "#d98829" : "#333f5b"
                 function activate() {
                     if (model.IsLauncher === true) tasks.requestNewInstance(taskIndex);
@@ -91,15 +93,18 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 2 - (tile.zoom - 1) * 28
                     width: root.iconSize; height: width; radius: Math.round(width * 0.27)
-                    scale: tile.zoom
+                    scale: tile.zoom * (mouse.pressed ? 0.92 : 1)
                     gradient: Gradient { GradientStop { position: 0; color: Qt.lighter(tile.tint, 1.4) } GradientStop { position: 1; color: tile.tint } }
                     border.color: "#306e80a0"
-                    Behavior on scale { NumberAnimation { duration: root.motion ? 150 : 0; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: root.motion ? 150 : 0; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
                     PlasmaCore.IconItem { anchors.centerIn: parent; width: parent.width * 0.7; height: width; source: model.decoration; visible: tile.launcher.indexOf("vesper-store") < 0; active: mouse.containsMouse }
                     Text { anchors.centerIn: parent; text: "V"; visible: tile.launcher.indexOf("vesper-store") >= 0; color: "#eef4ff"; font.family: "Inter"; font.pixelSize: parent.width * 0.72; font.weight: Font.Bold }
                 }
-                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: -7; width: tile.active ? 15 : 5; height: 3; radius: 2; color: tile.active ? "#9caffe" : "#acb4c8"; visible: tile.running }
+                Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: -7; width: tile.active ? 15 : 5; height: 3; radius: 2; color: tile.active ? plasmoid.configuration.AccentColor : "#acb4c8"; visible: tile.running
+                    Behavior on width { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: root.duration } }
+                }
                 MouseArea {
                     id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
                     onEntered: { root.hovering = true; root.pointerX = tile.x + row.x + mouseX }
