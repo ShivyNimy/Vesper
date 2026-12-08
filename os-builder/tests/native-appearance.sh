@@ -10,6 +10,12 @@ install -m 0755 os-builder/config/vesper-macos-theme.sh /usr/share/vesper/vesper
 install -m 0644 os-builder/config/plasma-vesper-layout.js /usr/share/vesper/plasma-vesper-layout.js
 install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/obsidian-bloom.jpg
 /usr/share/vesper/vesper-macos-theme.sh --install-system
+install -m 0755 os-builder/vesper-store/vesper-store.py /usr/local/bin/vesper-store
+install -d /usr/share/vesper-store
+install -m 0644 os-builder/vesper-store/catalog.json /usr/share/vesper-store/catalog.json
+install -m 0644 os-builder/vesper-store/vesper-store.desktop /usr/share/applications/vesper-store.desktop
+install -m 0644 os-builder/config/vesper-install-file.desktop /usr/share/applications/vesper-install-file.desktop
+install -m 0755 os-builder/cli/vesper-install-file /usr/local/bin/vesper-install-file
 useradd -m -s /bin/bash tester
 mkdir -p /workspace/appearance-results /tmp/runtime-tester
 chown tester:tester /workspace/appearance-results /tmp/runtime-tester

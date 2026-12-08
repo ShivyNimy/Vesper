@@ -96,7 +96,8 @@ Item {
                     border.color: "#306e80a0"
                     Behavior on scale { NumberAnimation { duration: root.motion ? 150 : 0; easing.type: Easing.OutCubic } }
                     Behavior on y { NumberAnimation { duration: root.motion ? 150 : 0; easing.type: Easing.OutCubic } }
-                    PlasmaCore.IconItem { anchors.centerIn: parent; width: parent.width * 0.7; height: width; source: model.decoration; active: mouse.containsMouse }
+                    PlasmaCore.IconItem { anchors.centerIn: parent; width: parent.width * 0.7; height: width; source: model.decoration; visible: tile.launcher.indexOf("vesper-store") < 0; active: mouse.containsMouse }
+                    Text { anchors.centerIn: parent; text: "V"; visible: tile.launcher.indexOf("vesper-store") >= 0; color: "#eef4ff"; font.family: "Inter"; font.pixelSize: parent.width * 0.72; font.weight: Font.Bold }
                 }
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: -7; width: tile.active ? 15 : 5; height: 3; radius: 2; color: tile.active ? "#9caffe" : "#acb4c8"; visible: tile.running }
                 MouseArea {
