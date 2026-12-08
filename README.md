@@ -205,3 +205,25 @@ If 3D causes artifacts, turn it off; turn down animation speed/disable blur as n
 Use the updated appearance-only archive and log out/in. Appearance v3 has a new
 per-user success marker, so v2 users receive it once without resetting their later
 customizations. Diagnostics and backups remain in `~/.local/state/vesper`.
+
+### Software catalog and crash troubleshooting
+
+Vesper Store's **All Linux Apps** button opens KDE Discover with Debian's native
+package catalog and Flathub. Vesper does not use Kali rolling repositories: mixing
+those with Debian 12 is unsupported and can break upgrades. Optional applications
+remain user-selected, not preinstalled. Catalog availability does not imply every
+application works on every GPU or virtual machine.
+
+Roblox Player's Windows installer is not a supported Wine route. Recognizable
+Roblox `.exe`/`.msi` filenames are rejected with guidance instead of launching a
+known unsupported route (renamed installers cannot be reliably identified).
+Changing Wine's reported Windows version is not a compatibility fix. Experimental
+[Sober](https://sober.vinegarhq.org/) is a separate third-party Linux option;
+startup testing is not proof of gameplay or VirtualBox compatibility. It is not
+preinstalled and is not advertised as a supported native Roblox release.
+
+For a crashing Flatpak, run `flatpak run APP_ID` in Terminal and save the output.
+Also collect `uname -a`, `flatpak --version`, and `vulkaninfo --summary` (if installed).
+Include the app name, install source, and whether this is VirtualBox or physical
+hardware. Do not post account tokens or unrelated personal logs. These fixes do
+not constitute a claim that all third-party crashes have been resolved.

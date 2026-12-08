@@ -1,13 +1,9 @@
 #!/usr/bin/env bash
 # vesper-pkg 2.0 — Vesper OS Universal Live Package Manager CLI
-# Connects Vesper OS to real upstream ecosystems (never a fake offline stub):
-#   • Curated catalog  (100+ verified flagship entries in catalog.json)
-#   • Linux Flathub    (live Flathub API v2 — ~2,800+ desktop Flatpak apps)
-#   • Linux APT        (live Debian Bookworm repos — ~64,000+ packages)
-#   • Android Play     (live Google Play Store via Waydroid + Aurora Store / GApps — ~1.58M–3.95M apps)
-#   • Android F-Droid  (live F-Droid search API — ~4,000+ open-source APKs)
-#   • Windows / MS     (live Microsoft Winget registry + Wine / Bottles / Lutris / Heroic)
-#   • Local installers (.deb, .flatpak, .flatpakref, .AppImage, .exe, .msi, .msix, .apk, .xapk)
+# Optional upstream package backends; availability is not runtime compatibility.
+# The curated Store lists Linux downloads. Legacy Android/Windows commands require
+# separately configured runtimes and do not imply those apps are supported.
+# Local installer files use the same confirmed installer as the desktop.
 
 set -euo pipefail
 
@@ -322,45 +318,9 @@ PY
     # Local installer file routing by extension
     if [[ -f "$target" ]]; then
         target="$(realpath -- "$target")"
-        case "${target,,}" in
-            *.deb)
-                echo "[vesper-pkg] Installing Debian package via APT..."
-                exec sudo apt-get install -y "$(realpath "$target")" ;;
-            *.exe)
-                echo "[vesper-pkg] Running Windows .exe inside Vesper Wine runtime..."
-                exec wine "$target" ;;
-            *.msi)
-                echo "[vesper-pkg] Running Windows .msi inside Vesper Wine runtime..."
-                exec wine msiexec /i "$target" ;;
-            *.msix|*.appx)
-                echo "[vesper-pkg] MSIX/APPX package detected. Extracting payload for inspection..."
-                echo "  Note: Pure UWP WinRT apps often require Windows; Win32-packaged MSIX can be extracted with unzip and tested in Bottles/Wine."
-                exit 0 ;;
-            *.apk)
-                echo "[vesper-pkg] Installing Android APK inside Waydroid container..."
-                exec waydroid app install "$target" ;;
-            *.xapk|*.apkm)
-                local tmpd
-                tmpd="$(mktemp -d)"
-                unzip -q "$target" -d "$tmpd"
-                echo "[vesper-pkg] Extracted split APKs from $(basename "$target"); installing via Waydroid..."
-                find "$tmpd" -name '*.apk' -exec waydroid app install {} \;
-                rm -rf "$tmpd"
-                return ;;
-            *.appimage)
-                local dest="${HOME}/.local/bin/$(basename "$target")"
-                mkdir -p "${HOME}/.local/bin"
-                cp "$target" "$dest"
-                chmod +x "$dest"
-                echo "[vesper-pkg] Installed AppImage to ${dest}. Run it directly!"
-                return ;;
-            *.flatpakref|*.flatpak)
-                echo "[vesper-pkg] Installing Flatpak bundle..."
-                exec flatpak install -y "$target" ;;
-            *)
-                echo "Unsupported local installer type: $target" >&2
-                return 1 ;;
-        esac
+        # Keep confirmation, architecture checks and compatibility guards identical
+        # to the desktop downloaded-file installer; never bypass them here.
+        exec vesper-install-file "$target"
     fi
     if [[ "$target" == */* ]]; then
         echo "Local installer not found: $target" >&2

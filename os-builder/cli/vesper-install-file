@@ -21,6 +21,8 @@ def plan(path):
     if ext in ('.flatpak', '.flatpakref'):
         return ['flatpak', 'install', '--user', '--', str(path)], 'Flatpak will show the application permissions and request confirmation.'
     if ext in ('.exe', '.msi'):
+        if 'roblox' in path.name.lower():
+            raise ValueError('Roblox Player for Windows is not supported through Wine. Reporting Windows 10 does not fix this. Use a supported Windows device, or investigate experimental Sober for Linux at https://sober.vinegarhq.org/ (hardware requirements apply; gameplay is not guaranteed). This Windows installer was not launched.')
         return ['wine', *(['msiexec', '/i'] if ext == '.msi' else []), str(path)], 'Runs this Windows installer through Wine. Compatibility is not guaranteed; Wine is not a security sandbox.'
     if ext == '.apk':
         return ['waydroid', 'app', 'install', str(path)], 'Requires an initialized, running Waydroid session. Not all Android apps are compatible.'

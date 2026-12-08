@@ -91,6 +91,9 @@ def launch_gtk_app():
             live_btn = Gtk.Button(label="Search Linux Apps")
             live_btn.connect("clicked", self.on_live_search_clicked)
             header.pack_end(live_btn)
+            native_btn = Gtk.Button(label="All Linux Apps")
+            native_btn.connect("clicked", self.on_native_store)
+            header.pack_start(native_btn)
 
             self.search_entry = Gtk.SearchEntry(placeholder_text="Search curated Linux apps...")
             self.search_entry.connect("search-changed", self.on_search_changed)
@@ -117,7 +120,6 @@ def launch_gtk_app():
                 row.set_child(lbl)
                 sidebar.append(row)
             sidebar.connect("row-selected", self.on_layer_selected)
-            sidebar.select_row(sidebar.get_row_at_index(0))
             sidebar_box.append(sidebar)
 
             split.append(sidebar_box)
@@ -145,7 +147,17 @@ def launch_gtk_app():
             self.status_bar.add_css_class("dim-label")
             root.append(self.status_bar)
             self.sidebar = sidebar
-            self.render_apps()
+            sidebar.select_row(sidebar.get_row_at_index(0))
+
+        def on_native_store(self, _btn):
+            if not shutil.which("plasma-discover"):
+                self.status_bar.set_text("Native catalog missing. Install plasma-discover using Debian APT; do not add Kali repositories.")
+                return
+            try:
+                subprocess.Popen(["plasma-discover"])
+                self.status_bar.set_text("Opened Debian/Flathub software catalog. Availability is not a compatibility guarantee.")
+            except OSError as error:
+                self.status_bar.set_text(str(error))
 
         def on_layer_selected(self, _listbox, row):
             if row is not None:
@@ -209,6 +221,13 @@ def launch_gtk_app():
                 self.grid.append(card)
 
         def on_install_clicked(self, _btn, item, btn_widget):
+            if btn_widget.get_label() == "Open":
+                try:
+                    subprocess.Popen(["flatpak", "run", item["install_ref"]])
+                    self.status_bar.set_text("Launch requested; if the app closes, run flatpak run " + item["install_ref"] + " in Terminal to capture the error.")
+                except OSError as error:
+                    self.status_bar.set_text(str(error))
+                return
             btn_widget.set_sensitive(False)
             btn_widget.set_label("Working...")
             self.status_bar.set_text(f"Installing {item['name']} via {item['backend']}...")

@@ -58,7 +58,7 @@ install_file() {
 }
 
 log "Installing Vesper Store & vesper-pkg CLI..."
-apt-get install -y zenity
+apt-get install -y zenity plasma-discover plasma-discover-backend-flatpak
 install_file "cli/vesper-install-file" "/usr/local/bin/vesper-install-file" 0755
 install_file "config/vesper-install-file.desktop" "/usr/share/applications/vesper-install-file.desktop" 0644
 install_file "cli/vesper-pkg" "/usr/local/bin/vesper-pkg" 0755
