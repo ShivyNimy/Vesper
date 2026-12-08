@@ -29,3 +29,6 @@ test -f "$HOME/.local/state/vesper/twilight-native-v2"
 /usr/share/vesper/vesper-macos-theme.sh --first-login
 printf '::notice title=Native appearance::PASS: Plasma 5.27 applied the layout in a real user session; top and bottom panels read back successfully. Screenshot artifact attached.\n'
 SESSION
+# The disposable desktop user owns private config files; allow the CI uploader
+# to read the captured test-only evidence (no user credentials in this session).
+chmod -R a+rX /workspace/appearance-results
