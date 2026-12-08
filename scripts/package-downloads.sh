@@ -48,6 +48,16 @@ TAR_PATH="${OUT_DIR}/vesper-os-1.0-builder-kit.tar.gz"
 tar --sort=name --mtime='2026-12-07 00:00Z' --owner=0 --group=0 --numeric-owner \
     -czf "$TAR_PATH" -C "$STAGE_DIR" "vesper-os-1.0-builder-kit"
 
+# Small appearance-only repair for existing Plasma installations.
+APPEARANCE_ROOT="${STAGE_DIR}/vesper-appearance-update"
+mkdir -p "${APPEARANCE_ROOT}/config" "${APPEARANCE_ROOT}/wallpapers"
+cp "${ROOT_DIR}/os-builder/update-appearance.sh" "${APPEARANCE_ROOT}/"
+cp "${ROOT_DIR}/os-builder/config/vesper-macos-theme.sh" "${APPEARANCE_ROOT}/config/"
+cp "${ROOT_DIR}/os-builder/config/plasma-vesper-layout.js" "${APPEARANCE_ROOT}/config/"
+cp "${ROOT_DIR}/public/wallpapers/obsidian-bloom.jpg" "${APPEARANCE_ROOT}/wallpapers/"
+tar --sort=name --mtime='2026-12-07 00:00Z' --owner=0 --group=0 --numeric-owner \
+    -czf "${OUT_DIR}/vesper-appearance-update.tar.gz" -C "$STAGE_DIR" vesper-appearance-update
+
 # Copy standalone Linux desktop installer script & vesper-pkg CLI
 SH_PATH="${OUT_DIR}/install-vesper-desktop.sh"
 cp "${ROOT_DIR}/os-builder/install-vesper-desktop.sh" "$SH_PATH"
@@ -59,7 +69,7 @@ chmod 0755 "${OUT_DIR}/vesper-pkg"
 # Compute true SHA-256 checksums for all artifacts
 (
     cd "$OUT_DIR"
-    FILES=(vesper-os-1.0-builder-kit.tar.gz install-vesper-desktop.sh vesper-pkg)
+    FILES=(vesper-appearance-update.tar.gz vesper-os-1.0-builder-kit.tar.gz install-vesper-desktop.sh vesper-pkg)
     [[ -f vesper-baremetal-0.1-x86.img ]] && FILES+=(vesper-baremetal-0.1-x86.img)
     [[ -f vesper-kernel.elf ]] && FILES+=(vesper-kernel.elf)
     sha256sum "${FILES[@]}" > SHA256SUMS.txt

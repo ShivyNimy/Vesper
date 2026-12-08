@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: python3 tests/install-file.test.py
+      - run: node tests/native-layout.test.mjs
       - run: npm test
       - run: npm run build
       - run: npm run test:e2e
