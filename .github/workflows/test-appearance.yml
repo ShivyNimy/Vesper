@@ -27,10 +27,10 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          paths = [Path('appearance-test.log'), Path('appearance-results/state/appearance.log')]
+          paths = [Path('appearance-test.log'), Path('appearance-results/state/appearance.log'), Path('appearance-results/plasma.log'), Path('appearance-results/kwin.log')]
           for p in paths:
               if p.exists():
-                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-12:])
+                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-28:])
                   text = text.replace('%','%25').replace('\n','%0A').replace('\r','%0D')
                   print(f'::notice title={p.name}::{text}')
           PY
