@@ -29,7 +29,7 @@ chown -R tester:tester /home/tester/Downloads
 printf '\n' | runuser -u tester -- vesper-install-file '/home/tester/Downloads/test app.deb'
 ! dpkg-query -W -f='${Status}' vesper-installer-proof 2>/dev/null | grep -q 'install ok installed'
 # Explicit approval then real APT installation, including dependency resolution.
-printf 'INSTALL\ny\n' | runuser -u tester -- vesper-install-file '/home/tester/Downloads/test app.deb'
+python3 os-builder/tests/approve-install.py '/home/tester/Downloads/test app.deb'
 dpkg-query -W -f='${Status}' vesper-installer-proof | grep -q 'install ok installed'
 runuser -u tester -- vesper-installer-proof | grep -qx VESPER_INSTALLED_APP_RUNS
 # Corrupt packages and unsupported files must fail, not report success.

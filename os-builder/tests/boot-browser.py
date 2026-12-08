@@ -74,6 +74,11 @@ try:
         time.sleep(10)
         text = screenshot('browser')
         print(f'Browser sample {attempt}: {text[:500]!r}', flush=True)
+        # Dismiss first-run wallet creation in this disposable VM only. Keep
+        # wallet support enabled in the shipped OS; never weaken password storage.
+        if 'Wallet' in text or 'kdewallet' in text:
+            hmp('sendkey esc')
+            continue
         # Require a rendered standalone heading, not the command echoed in Konsole.
         if re.search(r'^\s*VESPERBROWSEROK\s*$', text, re.MULTILINE):
             print('::notice title=VM browser test::PASS: booted ISO into live desktop and Chromium rendered the test page as the live user.')
