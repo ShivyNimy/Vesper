@@ -1,5 +1,8 @@
 name: Sober installation and startup probe
 on:
+  push:
+    branches: ['arena/53bebf1f-vesper']
+    paths: ['.github/workflows/test-sober.yml']
   workflow_dispatch:
 permissions:
   contents: read
