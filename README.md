@@ -185,3 +185,23 @@ This replaces panels and wallpaper after confirmation; user files/apps are uncha
 Settings are backed up to `~/.local/state/vesper/backup-*`; diagnostic output is in
 `~/.local/state/vesper/appearance.log`. The first-login marker is written only after
 Plasma confirms success. Later logins preserve the user's customizations.
+
+### Native preview-style desktop (appearance v3)
+
+The appearance updater now installs native Plasma/QML components rather than
+relying on stock panel widgets: a three-pill top island, Eclipse wallpaper with
+centered live clock and Store button, and a rounded dock using Plasma's real task
+model. Dock hover magnification uses short eased transitions and respects Plasma's
+zero-animation setting. Running windows can be activated/minimized from the dock.
+The grid button opens KRunner; top actions open real system settings/lock/Downloads.
+Desktop shortcuts are hidden through Folder View filtering, not deleted.
+
+This is no longer only a wallpaper swap. It still isn't the React shell: native
+application windows and some icons differ; widget dragging/preview-only workspaces
+are not reproduced. No fixed frame rate is promised. For VirtualBox use VMSVGA,
+128 MB video memory, and try 3D acceleration with Guest Additions matching the host.
+If 3D causes artifacts, turn it off; turn down animation speed/disable blur as needed.
+
+Use the updated appearance-only archive and log out/in. Appearance v3 has a new
+per-user success marker, so v2 users receive it once without resetting their later
+customizations. Diagnostics and backups remain in `~/.local/state/vesper`.

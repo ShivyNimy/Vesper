@@ -28,6 +28,17 @@ plasmashell > /workspace/appearance-results/plasma.log 2>&1 &
 /usr/share/vesper/vesper-macos-theme.sh --force
 sleep 15
 import -window root /workspace/appearance-results/desktop.png
+# Actual pointer interaction with the dock: terminal is the fourth slot at 1280px.
+xdotool mousemove 547 755
+sleep 1
+import -window root /workspace/appearance-results/dock-hover.png
+xdotool click 1
+for attempt in $(seq 1 15); do
+    if xdotool search --class konsole > /workspace/appearance-results/terminal-windows.txt; then break; fi
+    sleep 1
+done
+test -s /workspace/appearance-results/terminal-windows.txt
+printf '::notice title=Native dock interaction::PASS: clicking the native animated dock launched a real Konsole window.\n'
 # Read back actual session state, not merely generated settings files.
 result=$(qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'var p=panels(); print(p.length); for(var i=0;i<p.length;i++) print(p[i].location);')
 printf '%s\n' "$result" | tee /workspace/appearance-results/panels.txt
