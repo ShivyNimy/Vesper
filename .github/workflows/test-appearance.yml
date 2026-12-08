@@ -34,6 +34,20 @@ jobs:
                   text = text.replace('%','%25').replace('\n','%0A').replace('\r','%0D')
                   print(f'::notice title={p.name}::{text}')
           PY
+      - name: Attach a compact visual preview to check annotations
+        if: always()
+        run: |
+          if [ -f appearance-results/desktop.png ]; then
+            sudo apt-get install -y imagemagick >/dev/null
+            convert appearance-results/desktop.png -resize 840x525 -quality 65 /tmp/appearance.jpg
+            python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          data = base64.b64encode(Path('/tmp/appearance.jpg').read_bytes()).decode()
+          if len(data) < 60000:
+              print('::notice title=Appearance screenshot JPEG::' + data)
+          PY
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
