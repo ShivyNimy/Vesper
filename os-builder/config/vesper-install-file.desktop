@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Install Downloaded App
+Comment=Review and install a trusted local download (Linux, Wine or Waydroid)
+Exec=/usr/local/bin/vesper-install-file %f
+Icon=system-software-install
+Terminal=true
+Categories=System;PackageManager;
+MimeType=application/vnd.debian.binary-package;application/x-deb;application/vnd.flatpak.ref;application/vnd.flatpak;application/x-ms-dos-executable;application/x-msi;application/vnd.android.package-archive;application/vnd.appimage;
+Keywords=download;install;deb;AppImage;Wine;APK;

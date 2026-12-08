@@ -321,6 +321,7 @@ PY
 
     # Local installer file routing by extension
     if [[ -f "$target" ]]; then
+        target="$(realpath -- "$target")"
         case "${target,,}" in
             *.deb)
                 echo "[vesper-pkg] Installing Debian package via APT..."
@@ -356,7 +357,14 @@ PY
             *.flatpakref|*.flatpak)
                 echo "[vesper-pkg] Installing Flatpak bundle..."
                 exec flatpak install -y "$target" ;;
+            *)
+                echo "Unsupported local installer type: $target" >&2
+                return 1 ;;
         esac
+    fi
+    if [[ "$target" == */* ]]; then
+        echo "Local installer not found: $target" >&2
+        return 1
     fi
 
     # Curated catalog lookup
