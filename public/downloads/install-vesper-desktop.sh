@@ -65,6 +65,7 @@ install_file "cli/vesper-pkg" "/usr/local/bin/vesper-pkg" 0755
 install_file "vesper-store/vesper-store.py" "/usr/local/bin/vesper-store" 0755
 install_file "vesper-store/catalog.json" "/usr/share/vesper-store/catalog.json" 0644
 install_file "vesper-store/vesper-store.desktop" "/usr/share/applications/vesper-store.desktop" 0644
+install_file "config/plasma-vesper-layout.js" "/usr/share/vesper/plasma-vesper-layout.js" 0644
 install_file "config/vesper-macos-theme.sh" "/usr/share/vesper/vesper-macos-theme.sh" 0755
 install_file "config/setup-compat-layers.sh" "/usr/share/vesper/setup-compat-layers.sh" 0755
 
@@ -84,12 +85,12 @@ if [[ "${VESPER_SKIP_LAYERS:-0}" != "1" ]]; then
 fi
 
 if [[ "${VESPER_SKIP_THEME:-0}" != "1" ]]; then
-    log "Applying Vesper macOS-inspired desktop theme..."
-    if [[ -n "${SUDO_USER:-}" ]]; then
-        su - "$SUDO_USER" -c "/usr/share/vesper/vesper-macos-theme.sh" || true
-    else
-        /usr/share/vesper/vesper-macos-theme.sh || true
+    log "Installing native Plasma appearance defaults..."
+    apt-get install -y qdbus qtchooser libqt5dbus5 plasma-workspace breeze breeze-icon-theme zenity
+    if [[ ! -s /usr/share/backgrounds/vesper/obsidian-bloom.jpg ]]; then
+        curl -fSL "https://raw.githubusercontent.com/ShivyNimy/Vesper/main/public/wallpapers/obsidian-bloom.jpg" -o /usr/share/backgrounds/vesper/obsidian-bloom.jpg
     fi
+    /usr/share/vesper/vesper-macos-theme.sh --install-system
 fi
 
 cat <<'DONE'

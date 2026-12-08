@@ -1,145 +1,90 @@
 #!/usr/bin/env bash
-# Vesper OS 1.0 "Twilight" — macOS Desktop Theme & Layout Configurator
-# Configures KDE Plasma 5/6 or GNOME with macOS-inspired top global menu bar,
-# floating glass dock, left-side traffic-light window controls, WhiteSur theme,
-# Inter + JetBrains Mono typography, and frosted Wayland blur.
-
+# Native Plasma 5.27 setup. Never configure /root or fetch unpinned themes at boot.
 set -euo pipefail
+VERSION=twilight-native-v2
+ASSETS=/usr/share/vesper
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/vesper"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 
-WALLPAPER_DIR="/usr/share/backgrounds/vesper"
-TMP_DIR="$(mktemp -d)"
-cleanup() { rm -rf "$TMP_DIR"; }
-trap cleanup EXIT
-
-log() { printf "\033[1;34m[vesper-theme]\033[0m %s\n" "$*"; }
-
-require_cmd() {
-    command -v "$1" >/dev/null 2>&1 || {
-        log "Missing dependency: $1 (install it via apt first)"
-        return 1
-    }
-}
-
-install_whitesur_assets() {
-    log "Installing WhiteSur macOS-inspired GTK, KDE, Icon & Cursor themes..."
-    mkdir -p "$TMP_DIR/themes"
-
-    if command -v git >/dev/null 2>&1; then
-        git clone --depth=1 https://github.com/vinceliuice/WhiteSur-icon-theme.git "$TMP_DIR/icons" && \
-            "$TMP_DIR/icons/install.sh" -a -b || log "Warning: WhiteSur icon theme install skipped (offline?)"
-
-        git clone --depth=1 https://github.com/vinceliuice/WhiteSur-cursors.git "$TMP_DIR/cursors" && \
-            "$TMP_DIR/cursors/install.sh" || log "Warning: WhiteSur cursor install skipped"
-
-        if command -v plasmashell >/dev/null 2>&1; then
-            git clone --depth=1 https://github.com/vinceliuice/WhiteSur-kde.git "$TMP_DIR/kde" && \
-                "$TMP_DIR/kde/install.sh" || log "Warning: WhiteSur KDE theme install skipped"
-        fi
-
-        if command -v gnome-shell >/dev/null 2>&1; then
-            git clone --depth=1 https://github.com/vinceliuice/WhiteSur-gtk-theme.git "$TMP_DIR/gtk" && \
-                "$TMP_DIR/gtk/install.sh" -l -c Dark -c Light || log "Warning: WhiteSur GTK theme install skipped"
-        fi
-    else
-        log "git not installed; skipping remote WhiteSur theme clone."
-    fi
-}
-
-configure_kde_macos_layout() {
-    log "Applying macOS-style window buttons (left traffic lights), blur & fonts for KDE Plasma..."
-    local kwrite="kwriteconfig6"
-    command -v kwriteconfig6 >/dev/null 2>&1 || kwrite="kwriteconfig5"
-    command -v "$kwrite" >/dev/null 2>&1 || { log "kwriteconfig not found; skipping Plasma rc tweaks."; return 0; }
-
-    # Traffic-light buttons on top-left (Close, Minimize, Maximize)
-    "$kwrite" --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft "XIA"
-    "$kwrite" --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
-    "$kwrite" --file kwinrc --group org.kde.kdecoration2 --key BorderSize "None"
-
-    # Enable frosted glass background blur & smooth magic-lamp minimize
-    "$kwrite" --file kwinrc --group Plugins --key blurEnabled true
-    "$kwrite" --file kwinrc --group Plugins --key magiclampEnabled true
-    "$kwrite" --file kwinrc --group Effect-blur --key BlurStrength 12
-    "$kwrite" --file kwinrc --group Effect-blur --key NoiseStrength 2
-
-    # Crisp Inter + JetBrains Mono typography
-    "$kwrite" --file kdeglobals --group General --key font "Inter,10,-1,5,400,0,0,0,0,0"
-    "$kwrite" --file kdeglobals --group General --key fixed "JetBrains Mono,10,-1,5,400,0,0,0,0,0"
-    "$kwrite" --file kdeglobals --group General --key toolBarFont "Inter,9,-1,5,400,0,0,0,0,0"
-    "$kwrite" --file kdeglobals --group General --key menuFont "Inter,10,-1,5,400,0,0,0,0,0"
-    "$kwrite" --file kdeglobals --group Icons --key Theme "WhiteSur-dark"
-
-    # Spotlight-like Meta+Space shortcut for KRunner
-    "$kwrite" --file kglobalshortcutsrc --group org.kde.krunner.desktop --key _launch "Meta+Space,Alt+F2,KRunner"
-
-    # Install Plasma default layout script (Top Menu Bar + Bottom Floating Dock)
-    local layout_dir="/etc/skel/.config/vesper"
-    mkdir -p "$layout_dir" 2>/dev/null || layout_dir="$HOME/.config/vesper"
-    mkdir -p "$layout_dir"
-    cat > "$layout_dir/plasma-macos-layout.js" <<'EOF'
-// Vesper OS macOS-style Plasma panel script (top menu bar + bottom floating dock)
-var allPanels = panels();
-for (var i = 0; i < allPanels.length; i++) {
-    allPanels[i].remove();
-}
-
-// Top macOS-style translucent menu bar
-var topBar = new Panel("org.kde.panel");
-topBar.location = "top";
-topBar.height = 28;
-topBar.floating = false;
-topBar.addWidget("org.kde.plasma.kickoff");
-topBar.addWidget("org.kde.plasma.appmenu");
-topBar.addWidget("org.kde.plasma.panelspacer");
-topBar.addWidget("org.kde.plasma.systemtray");
-topBar.addWidget("org.kde.plasma.digitalclock");
-
-// Bottom floating glass dock
-var dock = new Panel("org.kde.panel");
-dock.location = "bottom";
-dock.height = 58;
-dock.floating = true;
-dock.alignment = "center";
-dock.lengthMode = "fit";
-dock.hiding = "dodgewindows";
-var tasks = dock.addWidget("org.kde.plasma.icontasks");
-tasks.currentConfigGroup = ["General"];
-tasks.writeConfig("launchers", [
-    "applications:org.kde.dolphin.desktop",
-    "applications:chromium.desktop",
-    "applications:vesper-store.desktop",
-    "applications:org.kde.konsole.desktop",
-    "applications:systemsettings.desktop"
-]);
-dock.addWidget("org.kde.plasma.trash");
+if [[ "${1:-}" == --install-system ]]; then
+    [[ $EUID -eq 0 ]] || { echo 'System setup requires sudo.' >&2; exit 1; }
+    test -s "$ASSETS/plasma-vesper-layout.js"
+    test -s /usr/share/backgrounds/vesper/obsidian-bloom.jpg
+    mkdir -p /etc/xdg/autostart /usr/share/applications
+    cat > /etc/xdg/autostart/vesper-appearance.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Vesper Desktop Appearance
+Exec=/usr/share/vesper/vesper-macos-theme.sh --first-login
+OnlyShowIn=KDE;
+X-KDE-autostart-phase=2
+NoDisplay=true
 EOF
-}
+    cat > /usr/share/applications/vesper-appearance.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=Apply Vesper Appearance
+Comment=Restore the Vesper wallpaper, top bar, floating dock and window controls (backs up current settings)
+Exec=/usr/share/vesper/vesper-macos-theme.sh --ask
+Icon=preferences-desktop-theme
+Terminal=false
+Categories=Settings;DesktopSettings;
+OnlyShowIn=KDE;
+EOF
+    echo 'Vesper appearance registered for each user’s first Plasma login.'
+    exit 0
+fi
 
-configure_gnome_macos_layout() {
-    log "Applying macOS-style GNOME settings (left traffic lights, Inter font, dark theme)..."
-    command -v gsettings >/dev/null 2>&1 || return 0
-    gsettings set org.gnome.desktop.wm.preferences button-layout 'close,minimize,maximize:' || true
-    gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' || true
-    gsettings set org.gnome.desktop.interface font-name 'Inter 10.5' || true
-    gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrains Mono 10' || true
-    gsettings set org.gnome.desktop.interface icon-theme 'WhiteSur-dark' || true
-    gsettings set org.gnome.desktop.interface cursor-theme 'WhiteSur-cursors' || true
-    if [[ -f "$WALLPAPER_DIR/twilight-waves.jpg" ]]; then
-        gsettings set org.gnome.desktop.background picture-uri-dark "file://$WALLPAPER_DIR/twilight-waves.jpg" || true
-        gsettings set org.gnome.desktop.background picture-uri "file://$WALLPAPER_DIR/aurora-glass.jpg" || true
-    fi
-}
+[[ $EUID -ne 0 ]] || { echo 'Run in your normal Plasma session, not with sudo.' >&2; exit 1; }
+mkdir -p "$STATE" "$CONFIG"
+exec 9>"$STATE/appearance.lock"
+flock -n 9 || exit 0
+if [[ "${1:-}" != --force && "${1:-}" != --ask && -f "$STATE/$VERSION" ]]; then exit 0; fi
+if [[ "${1:-}" == --ask ]]; then
+    zenity --question --title='Apply Vesper appearance?' --text='This replaces your panels and wallpaper. Your current configuration will be backed up in ~/.local/state/vesper. Continue?' || exit 0
+fi
+exec >>"$STATE/appearance.log" 2>&1
+printf '\nVesper appearance %s — %s\n' "$VERSION" "$(date -Is)"
+export QT_SELECT=qt5
+DBUS=$(command -v qdbus || command -v qdbus-qt5 || true)
+[[ -n "$DBUS" ]] || { echo 'qdbus missing; layout not applied.'; exit 1; }
+command -v kwriteconfig5 >/dev/null
+command -v plasma-apply-colorscheme >/dev/null
+test -s "$ASSETS/plasma-vesper-layout.js"
+test -s /usr/share/backgrounds/vesper/obsidian-bloom.jpg
 
-main() {
-    log "Configuring Vesper OS macOS-inspired appearance..."
-    install_whitesur_assets
-    if command -v plasmashell >/dev/null 2>&1 || command -v kwriteconfig6 >/dev/null 2>&1 || command -v kwriteconfig5 >/dev/null 2>&1; then
-        configure_kde_macos_layout
+# Wait for Plasma's DBus endpoint after autologin; do not mark success prematurely.
+ready=false
+for attempt in $(seq 1 45); do
+    if "$DBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print(desktops().length)' 2>/dev/null | grep -Eq '[1-9]'; then
+        ready=true; break
     fi
-    if command -v gnome-shell >/dev/null 2>&1 || command -v gsettings >/dev/null 2>&1; then
-        configure_gnome_macos_layout
-    fi
-    log "Done! Log out and log back in (or restart your compositor) to enjoy Vesper Twilight."
-}
-
-main "$@"
+    sleep 2
+done
+$ready || { echo 'Plasma not ready; will retry at next login.'; exit 1; }
+backup="$STATE/backup-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$backup"
+for file in plasma-org.kde.plasma.desktop-appletsrc plasmarc kdeglobals kwinrc kglobalshortcutsrc; do
+    [[ ! -f "$CONFIG/$file" ]] || cp -p "$CONFIG/$file" "$backup/"
+done
+plasma-apply-colorscheme BreezeDark
+kwriteconfig5 --file plasmarc --group Theme --key name breeze-dark
+kwriteconfig5 --file kdeglobals --group General --key font 'Inter,10,-1,5,400,0,0,0,0,0'
+kwriteconfig5 --file kdeglobals --group General --key fixed 'JetBrains Mono,10,-1,5,400,0,0,0,0,0'
+kwriteconfig5 --file kdeglobals --group Icons --key Theme breeze-dark
+kwriteconfig5 --file kdeglobals --group General --key AccentColor '124,140,255'
+kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ''
+kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key BorderSize None
+kwriteconfig5 --file kwinrc --group Plugins --key blurEnabled true
+kwriteconfig5 --file kwinrc --group Plugins --key magiclampEnabled true
+kwriteconfig5 --file kwinrc --group Effect-blur --key BlurStrength 10
+kwriteconfig5 --file kwinrc --group Effect-blur --key NoiseStrength 2
+kwriteconfig5 --file kglobalshortcutsrc --group org.kde.krunner.desktop --key _launch 'Meta+Space,Alt+F2,KRunner'
+result=$("$DBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$ASSETS/plasma-vesper-layout.js")")
+printf '%s\n' "$result"
+[[ "$result" == *VESPER_LAYOUT_APPLIED* ]] || { echo "Layout failed. Backup: $backup"; exit 1; }
+"$DBUS" org.kde.KWin /KWin reconfigure || true
+# Panel theme may fully reload at next login; settings and layout are now saved.
+touch "$STATE/$VERSION"
+echo "Applied Vesper native appearance. Backup: $backup"

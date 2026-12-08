@@ -27,6 +27,11 @@ wireplumber
 xorg
 xwayland
 plasma-desktop
+qdbus
+qtchooser
+libqt5dbus5
+breeze
+breeze-icon-theme
 plasma-workspace-wayland
 plasma-nm
 plasma-pa

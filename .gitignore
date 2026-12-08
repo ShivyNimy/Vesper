@@ -16,3 +16,5 @@ playwright-report/
 iso-test/
 vm-browser-results/
 browser-test-results/
+
+appearance-results/
