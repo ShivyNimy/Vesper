@@ -6,6 +6,8 @@ on:
     paths:
       - 'os-builder/config/vesper-macos-theme.sh'
       - 'os-builder/config/plasma-vesper-layout.js'
+      - 'os-builder/config/plasma-widgets/**'
+      - 'os-builder/config/plasma-theme/**'
       - 'os-builder/tests/native-appearance.sh'
       - '.github/workflows/test-appearance.yml'
 permissions:

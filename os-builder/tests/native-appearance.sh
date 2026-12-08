@@ -3,8 +3,9 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
-apt-get install -y plasma-desktop plasma-workspace kwin-x11 qdbus qtchooser libqt5dbus5 breeze breeze-icon-theme fonts-inter fonts-jetbrains-mono xvfb xauth dbus-x11 imagemagick
+apt-get install -y plasma-desktop plasma-workspace kwin-x11 qdbus qtchooser libqt5dbus5 breeze breeze-icon-theme fonts-inter fonts-jetbrains-mono qml-module-qtquick-controls2 kcalc plasma-systemmonitor xvfb xauth dbus-x11 imagemagick
 install -d /usr/share/vesper /usr/share/backgrounds/vesper
+cp -R os-builder/config/plasma-widgets os-builder/config/plasma-theme /usr/share/vesper/
 install -m 0755 os-builder/config/vesper-macos-theme.sh /usr/share/vesper/vesper-macos-theme.sh
 install -m 0644 os-builder/config/plasma-vesper-layout.js /usr/share/vesper/plasma-vesper-layout.js
 install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/obsidian-bloom.jpg
@@ -24,9 +25,13 @@ sleep 8
 result=$(qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'var p=panels(); print(p.length); for(var i=0;i<p.length;i++) print(p[i].location);')
 printf '%s\n' "$result" | tee /workspace/appearance-results/panels.txt
 [[ "$result" == *top* && "$result" == *bottom* ]]
-test -f "$HOME/.local/state/vesper/twilight-native-v2"
+test -f "$HOME/.local/state/vesper/twilight-native-v3"
 # Subsequent first login must preserve the user's customized session.
 /usr/share/vesper/vesper-macos-theme.sh --first-login
+if grep -E '(org.vesper.*(Error|unavailable)|main.qml:.*(is not a type|is not defined|Cannot assign))' /workspace/appearance-results/plasma.log; then
+    echo 'Native QML failed to load' >&2
+    exit 1
+fi
 printf '::notice title=Native appearance::PASS: Plasma 5.27 applied the layout in a real user session; top and bottom panels read back successfully. Screenshot artifact attached.\n'
 SESSION
 # The disposable desktop user owns private config files; allow the CI uploader

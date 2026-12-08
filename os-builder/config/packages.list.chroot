@@ -27,6 +27,9 @@ wireplumber
 xorg
 xwayland
 plasma-desktop
+qml-module-qtquick-controls2
+kcalc
+plasma-systemmonitor
 qdbus
 qtchooser
 libqt5dbus5

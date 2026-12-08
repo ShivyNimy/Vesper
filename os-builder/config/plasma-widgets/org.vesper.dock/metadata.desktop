@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=Vesper Animated Dock
+Comment=Native Vesper desktop component for Plasma 5.27
+Type=Service
+Icon=preferences-desktop-theme
+X-KDE-ServiceTypes=Plasma/Applet
+X-KDE-PluginInfo-Name=org.vesper.dock
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=MIT
+X-KDE-PluginInfo-Category=Utilities
+X-Plasma-API=declarativeappletscript
+X-Plasma-MainScript=ui/main.qml
+X-Plasma-StandAloneApp=true

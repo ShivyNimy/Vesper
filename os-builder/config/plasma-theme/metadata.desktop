@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Vesper Glass
+Comment=Transparent panel backing for Vesper native glass components
+X-KDE-PluginInfo-Name=vesper-glass
+X-KDE-PluginInfo-Version=1.0
+X-KDE-PluginInfo-License=MIT
+
+[Settings]
+FallbackTheme=breeze-dark
