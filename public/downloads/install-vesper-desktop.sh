@@ -65,6 +65,18 @@ install_file "cli/vesper-pkg" "/usr/local/bin/vesper-pkg" 0755
 install_file "vesper-store/vesper-store.py" "/usr/local/bin/vesper-store" 0755
 install_file "vesper-store/catalog.json" "/usr/share/vesper-store/catalog.json" 0644
 install_file "vesper-store/vesper-store.desktop" "/usr/share/applications/vesper-store.desktop" 0644
+for widget in island dock clock; do
+    dest="/usr/share/vesper/plasma-widgets/org.vesper.${widget}"
+    mkdir -p "$dest/contents/ui"
+    install_file "config/plasma-widgets/org.vesper.${widget}/metadata.desktop" "$dest/metadata.desktop"
+    install_file "config/plasma-widgets/org.vesper.${widget}/contents/ui/main.qml" "$dest/contents/ui/main.qml"
+done
+mkdir -p /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui
+install_file "config/plasma-wallpapers/org.vesper.eclipse/metadata.desktop" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/metadata.desktop
+install_file "config/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml
+mkdir -p /usr/share/vesper/plasma-theme/widgets
+install_file "config/plasma-theme/metadata.desktop" /usr/share/vesper/plasma-theme/metadata.desktop
+install_file "config/plasma-theme/widgets/panel-background.svg" /usr/share/vesper/plasma-theme/widgets/panel-background.svg
 install_file "config/plasma-vesper-layout.js" "/usr/share/vesper/plasma-vesper-layout.js" 0644
 install_file "config/vesper-macos-theme.sh" "/usr/share/vesper/vesper-macos-theme.sh" 0755
 install_file "config/setup-compat-layers.sh" "/usr/share/vesper/setup-compat-layers.sh" 0755
@@ -86,7 +98,7 @@ fi
 
 if [[ "${VESPER_SKIP_THEME:-0}" != "1" ]]; then
     log "Installing native Plasma appearance defaults..."
-    apt-get install -y qdbus qtchooser libqt5dbus5 plasma-workspace breeze breeze-icon-theme zenity
+    apt-get install -y qdbus qtchooser libqt5dbus5 plasma-workspace plasma-desktop qml-module-qtquick-controls2 kcalc plasma-systemmonitor breeze breeze-icon-theme zenity
     if [[ ! -s /usr/share/backgrounds/vesper/obsidian-bloom.jpg ]]; then
         curl -fSL "https://raw.githubusercontent.com/ShivyNimy/Vesper/main/public/wallpapers/obsidian-bloom.jpg" -o /usr/share/backgrounds/vesper/obsidian-bloom.jpg
     fi
