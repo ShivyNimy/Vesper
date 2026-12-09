@@ -75,7 +75,8 @@ branding is managed by `setup-gnome.sh`, not by editing GDM's compiled resources
 Local tests check package selection, build routing, GNOME-mode identity/boot updates
 without KDE files, command guide and Store behavior. CI separately tests the real
 Debian schemas, Dash to Dock package, GDM logo defaults, profile restore and a nested
-GNOME Shell. Nested software rendering is not evidence of GPU performance, full ISO
+GNOME Shell with its built-in dummy login backend (the container does not boot
+logind). Nested software rendering is not evidence of GPU performance, full ISO
 boot, GDM/PAM login or real-hardware compatibility. Those require the new image.
 Legacy Plasma tests/assets remain in source for historical releases, but are not
 copied into the new ISO. The web preview and old screenshots are not exact GNOME previews.

@@ -17,6 +17,11 @@ cp /lib/systemd/system/gdm3.service /workspace/gnome-results/gdm-unit.txt
 # does not boot systemd, so start its disposable system bus explicitly.
 mkdir -p /run/dbus
 dbus-daemon --system --fork
+# Debian package setup creates this empty directory even though this disposable
+# container never booted logind. GNOME checks it to choose its login backend.
+# Remove only the EMPTY marker so nested Shell uses its supported dummy backend.
+# Never run this script on an installed OS; it is a container-only smoke test.
+if [[ -d /run/systemd/seats ]]; then rmdir /run/systemd/seats; fi
 useradd -m -s /bin/bash tester
 mkdir -p /tmp/runtime-tester
 chmod 700 /tmp/runtime-tester
