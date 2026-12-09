@@ -2,7 +2,7 @@ import QtQuick 2.15
 import org.kde.plasma.core 2.0 as PlasmaCore
 Item {
     id: root
-    Image { anchors.fill: parent; source: wallpaper.configuration.Image; fillMode: Image.PreserveAspectCrop; asynchronous: true }
+    Image { anchors.fill: parent; source: wallpaper.configuration.Image; fillMode: Image.PreserveAspectCrop; asynchronous: true; sourceSize.width: Math.max(1, root.width); sourceSize.height: Math.max(1, root.height) }
     Rectangle { anchors.fill: parent; color: "black"; opacity: wallpaper.configuration.DimAmount }
     property date now: new Date()
     Timer { interval: 10000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }

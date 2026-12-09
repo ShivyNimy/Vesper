@@ -32,6 +32,7 @@ plasmashell > /workspace/appearance-results/plasma.log 2>&1 &
 test "$(kreadconfig5 --file kwinrc --group Plugins --key blurEnabled)" = false
 test "$(kreadconfig5 --file baloofilerc --group 'Basic Settings' --key 'Indexing-Enabled')" = false
 sleep 15
+{ free -m; ps -eo comm,rss,%cpu --sort=-rss | head -25; } > /workspace/appearance-results/resource-snapshot.txt
 import -window root /workspace/appearance-results/desktop.png
 # Actual pointer interaction with the dock: terminal is the fourth slot at 1280px.
 xdotool mousemove 547 755

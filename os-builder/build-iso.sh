@@ -168,6 +168,8 @@ if [[ "$ARCH" == "amd64" ]]; then
     done
 fi
 
+install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/bin/vesper-diagnostics"
+
 # Compressed RAM swap: 25% logical capacity, allocated only as used; HDD swap
 # remains available at its existing priority. Do not repartition user disks.
 mkdir -p "${CHROOT_INC}/etc/default"

@@ -294,3 +294,24 @@ changes desktop branding only, not Plymouth or the bootloader.
 Firmware/vendor logos before the OS starts are outside Vesper's control. Third-party
 application icons, KDE/Debian attribution, licenses and diagnostic identifiers are
 retained: Vesper branding does not imply Vesper authored those components.
+
+### HDD performance follow-up and Roblox diagnosis
+
+The low-memory profile additionally switches Dolphin to shared view settings with
+file previews off (re-enable them using Dolphin's preview toggle when needed).
+Both its settings and the global view file are backed up/restorable. If you already
+applied the earlier low profile, run `vesper-performance.sh low` again to opt into
+these additions. Existing per-folder view files are not deleted. Wallpaper images
+are decoded near screen resolution rather than keeping full-resolution photos in
+memory. This reduces unnecessary work; no measured speedup is claimed.
+
+Run `vesper-diagnostics --graphics` in Terminal on the affected PC. It prints a
+local report of memory, swap/zram, disk rotation, CPU instruction support, processes
+(names only), I/O wait, virtualization and Vulkan capabilities. It does not upload
+anything or change settings. Review the output before sharing. A CPU check passing
+is not proof Sober will run: graphics, runtime and application restrictions still
+apply. The Windows Roblox player's Wine compatibility problem cannot be fixed by
+swap tuning or changing an OS version label.
+
+Native CI now saves a resource snapshot alongside its screenshot. Hosted CI uses
+shared runner resources; those numbers are not an idle-RAM benchmark for a 4 GB PC.
