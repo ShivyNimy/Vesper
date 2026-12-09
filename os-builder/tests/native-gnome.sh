@@ -13,6 +13,10 @@ bash os-builder/config/setup-gnome.sh
 test -s /usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com/metadata.json
 test -s /lib/systemd/system/gdm3.service
 cp /lib/systemd/system/gdm3.service /workspace/gnome-results/gdm-unit.txt
+# A real GNOME Shell expects both system and session D-Bus. The container
+# does not boot systemd, so start its disposable system bus explicitly.
+mkdir -p /run/dbus
+dbus-daemon --system --fork
 useradd -m -s /bin/bash tester
 mkdir -p /tmp/runtime-tester
 chmod 700 /tmp/runtime-tester
