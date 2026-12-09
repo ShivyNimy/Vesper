@@ -8,3 +8,6 @@ Theme=breeze-dark
 name=vesper-glass
 [Wallpaper]
 Image=org.vesper.eclipse
+[ksplashrc][KSplash]
+Theme=org.vesper.desktop
+Engine=KSplashQML

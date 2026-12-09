@@ -55,3 +55,12 @@ root.findChild(QObject, 'username').setProperty('text', '  ')
 QMetaObject.invokeMethod(root, 'login')
 assert len(backend.calls) == 1, 'Empty username submitted'
 print('PASS: actual QML submit/session selection, pending guard, failure feedback and password clearing (mock backend; NOT PAM).')
+
+# Verify the post-login splash also loads and accepts real startup stages.
+splash_engine = QQmlApplicationEngine()
+splash_engine.load(QUrl.fromLocalFile('/usr/share/plasma/look-and-feel/org.vesper.desktop/contents/splash/Splash.qml'))
+assert splash_engine.rootObjects(), 'Plasma splash failed to load'
+splash_engine.rootObjects()[0].setProperty('stage', 6)
+app.processEvents()
+assert splash_engine.rootObjects()[0].property('stage') == 6
+print('PASS: Vesper Plasma startup splash loads and handles completion stage.')

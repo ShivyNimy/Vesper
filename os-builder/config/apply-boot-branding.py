@@ -98,6 +98,7 @@ def main():
         write('/etc/default/grub.d/99-vesper.cfg', (assets/'boot/99-vesper.cfg').read_bytes())
         write('/etc/plymouth/plymouthd.conf', b'[Daemon]\nTheme=vesper\nShowDelay=0\nDeviceTimeout=8\n')
         write('/etc/sddm.conf.d/99-vesper-theme.conf', b'[Theme]\nCurrent=vesper\nCursorTheme=breeze_cursors\n[General]\nNumlock=none\n')
+        write('/etc/xdg/ksplashrc', b'[KSplash]\nTheme=org.vesper.desktop\nEngine=KSplashQML\n')
         # Config defaults for NEW users, not an overwrite of an existing user's config.
         defaults = target('/etc/xdg/kdeglobals')
         original = defaults.read_text() if defaults.exists() else ''

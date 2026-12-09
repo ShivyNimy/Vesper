@@ -16,6 +16,8 @@ This is a source audit, not identification of the exact pixels on your hardware:
 Firmware POST, vendor logos, Secure Boot prompts, emergency messages, third-party
 apps, and license/about notices are not replaced. Earliest practical control is
 the bootloader; Plymouth cannot render before the kernel supplies a working display.
+Existing firmware boot-entry names (such as an EFI entry created by Debian) are
+not rewritten with grub-install; changing those is a separate firmware operation.
 A completely gapless transition cannot be guaranteed across BIOS/UEFI/GPU drivers.
 
 ## Stage-by-stage implementation
@@ -41,6 +43,8 @@ A completely gapless transition cannot be guaranteed across BIOS/UEFI/GPU driver
   `vesper` and password `live`; **verify this in the final ISO before distributing**.
   Installed users use their own password. Calamares removes only an old Vesper live
   autologin file, backing it up, not arbitrary user display-manager configuration.
+- **Plasma startup:** a Vesper KSplash replaces the post-login KDE splash; it uses
+  real startup stages and adds no timer/delay.
 - **Desktop:** global look-and-feel `org.vesper.desktop` supplies the native layout
   at creation for new profiles. The unconditional 12-second delay is removed.
   Existing users retain their profile; use the backed-up appearance reset explicitly.
