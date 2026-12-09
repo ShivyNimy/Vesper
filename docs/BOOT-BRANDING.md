@@ -1,3 +1,8 @@
+> **Migration notice:** This document describes the previous Plasma/SDDM build.
+> Current builds use GNOME/GDM. Use `docs/GNOME-MIGRATION.md` for current desktop
+> and login instructions. BIOS/EFI/Plymouth and identity backup concepts remain;
+> do not install SDDM or apply legacy Plasma commands to the new GNOME build.
+
 # Vesper boot chain: changes, tests, commands and recovery
 
 ## What was wrong in the repository

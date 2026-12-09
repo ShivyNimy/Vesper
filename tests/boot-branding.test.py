@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory() as temp:
     (root/'etc/os-release').symlink_to('../usr/lib/os-release')
     (root/'etc/issue').write_text('Original banner\n')
     base = ['python3', 'os-builder/config/apply-boot-branding.py', '--root', str(root)]
-    subprocess.run(base + ['--assets', 'os-builder/config', '--apply'], check=True)
+    subprocess.run(base + ['--assets', 'os-builder/config', '--apply', '--desktop', 'plasma'], check=True)
     first = next((root/'var/lib/vesper/branding-backups').iterdir())
     assert not (root/'etc/os-release').is_symlink()
     assert 'ID_LIKE=debian' in (root/'etc/os-release').read_text()
@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as temp:
     assert 'ShowDelay=0' in (root/'etc/plymouth/plymouthd.conf').read_text()
     assert 'Current=vesper' in (root/'etc/sddm.conf.d/99-vesper-theme.conf').read_text()
     assert 'GRUB_DISABLE_RECOVERY=false' in (root/'etc/default/grub.d/99-vesper.cfg').read_text()
-    subprocess.run(base + ['--assets', 'os-builder/config', '--apply'], check=True)
+    subprocess.run(base + ['--assets', 'os-builder/config', '--apply', '--desktop', 'plasma'], check=True)
     backups = sorted((root/'var/lib/vesper/branding-backups').iterdir())
     subprocess.run(base + ['--restore', str(backups[-1])], check=True)
     assert 'Vesper' in (root/'etc/os-release').read_text()

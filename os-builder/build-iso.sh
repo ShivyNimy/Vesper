@@ -118,7 +118,7 @@ install -m 0755 "${SCRIPT_DIR}/vesper-commands/vesper-commands.py" "${CHROOT_INC
 install -m 0644 "${SCRIPT_DIR}/vesper-commands/vesper-commands.desktop" "${CHROOT_INC}/usr/share/applications/vesper-commands.desktop"
 # Apply identity after packages are installed, with diversions and backups.
 mkdir -p "${CHROOT_INC}/usr/share/vesper/boot-assets"
-for asset in os-release boot plymouth sddm look-and-feel; do
+for asset in os-release boot plymouth; do
     cp -R "${SCRIPT_DIR}/config/$asset" "${CHROOT_INC}/usr/share/vesper/boot-assets/"
 done
 install -m 0755 "${SCRIPT_DIR}/config/apply-boot-branding.py" "${CHROOT_INC}/usr/share/vesper/apply-boot-branding.py"
@@ -126,11 +126,7 @@ cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
 cp "${SCRIPT_DIR}/vesper-store/catalog.json" "${CHROOT_INC}/usr/share/vesper-store/catalog.json"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/usr/share/applications/vesper-store.desktop"
-cp -R "${SCRIPT_DIR}/config/plasma-wallpapers" "${CHROOT_INC}/usr/share/vesper/"
-cp -R "${SCRIPT_DIR}/config/plasma-widgets" "${CHROOT_INC}/usr/share/vesper/"
-cp -R "${SCRIPT_DIR}/config/plasma-theme" "${CHROOT_INC}/usr/share/vesper/"
-cp "${SCRIPT_DIR}/config/plasma-vesper-layout.js" "${CHROOT_INC}/usr/share/vesper/plasma-vesper-layout.js"
-cp "${SCRIPT_DIR}/config/vesper-macos-theme.sh" "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh"
+install -m 0755 "${SCRIPT_DIR}/config/setup-gnome.sh" "${CHROOT_INC}/usr/share/vesper/setup-gnome.sh"
 cp "${SCRIPT_DIR}/config/setup-compat-layers.sh" "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.plymouth" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
 cp "${SCRIPT_DIR}/config/plymouth/"*.png "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
@@ -149,7 +145,6 @@ cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/etc/skel/Des
 chmod +x \
     "${CHROOT_INC}/usr/local/bin/vesper-pkg" \
     "${CHROOT_INC}/usr/local/bin/vesper-store" \
-    "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh" \
     "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh" \
     "${CHROOT_INC}/etc/skel/Desktop/install-vesper.desktop" \
     "${CHROOT_INC}/etc/skel/Desktop/vesper-store.desktop"
@@ -194,7 +189,7 @@ install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/
 # remains available at its existing priority. Do not repartition user disks.
 mkdir -p "${CHROOT_INC}/etc/default"
 printf 'ALGO=lz4\nPERCENT=25\nPRIORITY=100\n' > "${CHROOT_INC}/etc/default/zramswap"
-install -m 0755 "${SCRIPT_DIR}/config/vesper-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-gnome-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
 
 # Live chroot hook: Plymouth splash, Flathub, services, default desktop theme
 mkdir -p config/hooks/live
@@ -216,11 +211,13 @@ bash /usr/share/vesper/setup-chromium.sh
 
 systemctl enable NetworkManager || true
 systemctl enable bluetooth || true
-systemctl enable sddm || true
+systemctl enable gdm3
+ln -sf /lib/systemd/system/gdm3.service /etc/systemd/system/display-manager.service
+printf "/usr/sbin/gdm3\n" > /etc/X11/default-display-manager
 systemctl enable zramswap.service
 
-/usr/share/vesper/vesper-macos-theme.sh --install-system
-python3 /usr/share/vesper/apply-boot-branding.py --apply --refresh
+/usr/share/vesper/setup-gnome.sh
+python3 /usr/share/vesper/apply-boot-branding.py --apply --desktop gnome --refresh
 HOOK
 chmod +x config/hooks/live/0100-vesper-setup.hook.chroot
 

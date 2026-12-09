@@ -23,32 +23,26 @@ pipewire
 pipewire-pulse
 wireplumber
 
-# Display Server & Desktop Environment (KDE Plasma 5 Wayland — Bookworm native)
+# GNOME 43 / GDM on Debian 12. Explicit selection, not the full games/office task.
 xorg
 xwayland
-plasma-desktop
-qml-module-qtquick-controls2
-kcalc
-plasma-systemmonitor
-qdbus
-qtchooser
-libqt5dbus5
-breeze
-breeze-icon-theme
-plasma-workspace-wayland
-plasma-nm
-plasma-pa
-kwin-wayland
-xdg-desktop-portal-kde
-sddm
-dolphin
-konsole
-kate
-ark
-spectacle
-qt5-style-kvantum
-gtk2-engines-murrine
-sassc
+gnome-shell
+gnome-session
+gnome-settings-daemon
+gnome-control-center
+gdm3
+gnome-shell-extension-dashtodock
+gnome-tweaks
+nautilus
+gnome-terminal
+gnome-text-editor
+gnome-calculator
+gnome-system-monitor
+file-roller
+xdg-desktop-portal-gnome
+xdg-desktop-portal-gtk
+adwaita-icon-theme
+dconf-cli
 plymouth
 plymouth-themes
 
@@ -63,8 +57,8 @@ fonts-noto-color-emoji
 
 # Native Linux, Flatpak, AppImage & Universal App Packaging
 flatpak
-plasma-discover
-plasma-discover-backend-flatpak
+gnome-software
+gnome-software-plugin-flatpak
 fuse3
 libfuse2
 apt-transport-https

@@ -14,7 +14,7 @@ install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesp
 /usr/share/vesper/vesper-macos-theme.sh --install-system
 mkdir -p /usr/share/vesper/boot-assets
 cp -R os-builder/config/{os-release,boot,plymouth,sddm,look-and-feel} /usr/share/vesper/boot-assets/
-python3 os-builder/config/apply-boot-branding.py --apply
+python3 os-builder/config/apply-boot-branding.py --apply --desktop plasma
 install -m 0755 os-builder/vesper-store/vesper-store.py /usr/local/bin/vesper-store
 install -d /usr/share/vesper-store
 install -m 0644 os-builder/vesper-store/catalog.json /usr/share/vesper-store/catalog.json

@@ -8,7 +8,7 @@ mkdir -p /usr/share/vesper/boot-assets /usr/share/icons/hicolor/scalable/apps /u
 cp -R os-builder/config/{os-release,boot,plymouth,sddm,look-and-feel} /usr/share/vesper/boot-assets/
 cp os-builder/config/branding/vesper-logo.svg /usr/share/icons/hicolor/scalable/apps/
 cp public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/
-python3 os-builder/config/apply-boot-branding.py --apply | tee /workspace/boot-results/apply.log
+python3 os-builder/config/apply-boot-branding.py --apply --desktop plasma | tee /workspace/boot-results/apply.log
 # Assert system package diversion, config identity, and fallback/recovery settings.
 dpkg-divert --list /etc/os-release | grep vesper-debian
 grep -q '^ID_LIKE=debian' /etc/os-release

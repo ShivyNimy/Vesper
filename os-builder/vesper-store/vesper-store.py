@@ -150,11 +150,11 @@ def launch_gtk_app():
             sidebar.select_row(sidebar.get_row_at_index(0))
 
         def on_native_store(self, _btn):
-            if not shutil.which("plasma-discover"):
-                self.status_bar.set_text("Native catalog missing. Install plasma-discover using Debian APT; do not add Kali repositories.")
+            if not shutil.which("gnome-software"):
+                self.status_bar.set_text("Native catalog missing. Install gnome-software and gnome-software-plugin-flatpak using Debian APT; do not add Kali repositories.")
                 return
             try:
-                subprocess.Popen(["plasma-discover"])
+                subprocess.Popen(["gnome-software"])
                 self.status_bar.set_text("Opened Debian/Flathub software catalog. Availability is not a compatibility guarantee.")
             except OSError as error:
                 self.status_bar.set_text(str(error))

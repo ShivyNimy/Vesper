@@ -1,3 +1,9 @@
+> **Current native desktop: GNOME (Debian 12 / GNOME 43).** The new ISO build
+> replaces Plasma/SDDM with GNOME Shell/GDM, Files, Terminal, Settings and Software.
+> See [GNOME migration](docs/GNOME-MIGRATION.md). Older Plasma screenshots and
+> sections below describe previous builds, not the new native desktop. The React
+> browser preview is a separate simulation and has not become a GNOME session.
+
 # Vesper OS 1.0 “Twilight”
 
 A Debian-based Linux operating system sculpted with **macOS-grade design**, paired with an official flagship website, an **interactive in-browser Live Desktop OS**, the unified **Vesper Store** (102 apps across Linux + Windows + Android), a **real Debian 12 `live-build` ISO toolchain**, and a **freestanding x86-32 bare-metal microkernel (`0.1-alpha`)**.

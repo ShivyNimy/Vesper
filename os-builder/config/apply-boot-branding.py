@@ -12,6 +12,7 @@ import subprocess
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--assets', type=Path, default=Path('/usr/share/vesper/boot-assets'))
+    parser.add_argument('--desktop', choices=['gnome', 'plasma'], default='gnome')
     parser.add_argument('--root', type=Path, default=Path('/'), help='Fixture/staging root; no system commands when not /')
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--apply', action='store_true')
@@ -44,7 +45,9 @@ def main():
         print('Restored configuration from', backup)
     else:
         assets = args.assets.resolve()
-        for needed in ['os-release', 'sddm/vesper/Main.qml', 'plymouth/vesper.script', 'boot/99-vesper.cfg', 'look-and-feel/metadata.desktop']:
+        required = ['os-release', 'plymouth/vesper.script', 'boot/99-vesper.cfg']
+        if args.desktop == 'plasma': required += ['sddm/vesper/Main.qml', 'look-and-feel/metadata.desktop']
+        for needed in required:
             if not (assets / needed).is_file():
                 parser.error('Missing asset: ' + needed)
         # Refuse another distributor's existing diversion rather than taking it over.
@@ -89,7 +92,10 @@ def main():
                 shutil.copy2(original, diverted, follow_symlinks=False)
             subprocess.run(['dpkg-divert', '--local', '--add', '--no-rename', '--divert', path + '.vesper-debian', path], check=True)
             manifest['diversions'].append(path); save_manifest()
-        for source, destination in [('sddm/vesper', '/usr/share/sddm/themes/vesper'), ('plymouth', '/usr/share/plymouth/themes/vesper'), ('boot', '/usr/share/vesper/boot'), ('look-and-feel', '/usr/share/plasma/look-and-feel/org.vesper.desktop')]:
+        trees = [('plymouth', '/usr/share/plymouth/themes/vesper'), ('boot', '/usr/share/vesper/boot')]
+        if args.desktop == 'plasma':
+            trees += [('sddm/vesper', '/usr/share/sddm/themes/vesper'), ('look-and-feel', '/usr/share/plasma/look-and-feel/org.vesper.desktop')]
+        for source, destination in trees:
             for file in sorted((assets/source).rglob('*')):
                 if file.is_file(): write(destination + '/' + str(file.relative_to(assets/source)), file.read_bytes())
         write('/etc/os-release', (assets/'os-release').read_bytes())
@@ -97,20 +103,21 @@ def main():
         write('/etc/issue.net', b'Vesper OS 1.0 Twilight\n')
         write('/etc/default/grub.d/99-vesper.cfg', (assets/'boot/99-vesper.cfg').read_bytes())
         write('/etc/plymouth/plymouthd.conf', b'[Daemon]\nTheme=vesper\nShowDelay=0\nDeviceTimeout=8\n')
-        write('/etc/sddm.conf.d/99-vesper-theme.conf', b'[Theme]\nCurrent=vesper\nCursorTheme=breeze_cursors\n[General]\nNumlock=none\n')
-        write('/etc/xdg/ksplashrc', b'[KSplash]\nTheme=org.vesper.desktop\nEngine=KSplashQML\n')
-        # Config defaults for NEW users, not an overwrite of an existing user's config.
-        defaults = target('/etc/xdg/kdeglobals')
-        original = defaults.read_text() if defaults.exists() else ''
-        import configparser
-        cfg = configparser.ConfigParser(interpolation=None, strict=False)
-        cfg.optionxform = str
-        cfg.read_string(original)
-        if not cfg.has_section('KDE'): cfg.add_section('KDE')
-        cfg.set('KDE', 'LookAndFeelPackage', 'org.vesper.desktop')
-        from io import StringIO
-        output = StringIO(); cfg.write(output)
-        write('/etc/xdg/kdeglobals', output.getvalue().encode())
+        if args.desktop == 'plasma':
+            write('/etc/sddm.conf.d/99-vesper-theme.conf', b'[Theme]\nCurrent=vesper\nCursorTheme=breeze_cursors\n[General]\nNumlock=none\n')
+            write('/etc/xdg/ksplashrc', b'[KSplash]\nTheme=org.vesper.desktop\nEngine=KSplashQML\n')
+            # Config defaults for NEW users, not an overwrite of an existing user's config.
+            defaults = target('/etc/xdg/kdeglobals')
+            original = defaults.read_text() if defaults.exists() else ''
+            import configparser
+            cfg = configparser.ConfigParser(interpolation=None, strict=False)
+            cfg.optionxform = str
+            cfg.read_string(original)
+            if not cfg.has_section('KDE'): cfg.add_section('KDE')
+            cfg.set('KDE', 'LookAndFeelPackage', 'org.vesper.desktop')
+            from io import StringIO
+            output = StringIO(); cfg.write(output)
+            write('/etc/xdg/kdeglobals', output.getvalue().encode())
         print('Configuration installed. No services restarted. Backup:', backup)
     if args.refresh:
         if not real:
