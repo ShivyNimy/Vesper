@@ -31,6 +31,34 @@ for mime in ('text/html', 'x-scheme-handler/http', 'x-scheme-handler/https'):
 with path.open('w') as f:
     config.write(f, space_around_delimiters=False)
 PY
+mkdir -p /etc/chromium/policies/recommended /etc/chromium/policies/managed
+# On a 4 GB system, discard inactive tabs sooner and avoid retaining browser
+# processes after the last window closes. No renderer sandbox/process-limit flags.
+if [[ "$BROWSER_DESKTOP" == chromium.desktop ]]; then
+python3 - <<'PYCFG'
+import json
+import re
+import subprocess
+from pathlib import Path
+text = subprocess.check_output(['chromium', '--version'], text=True)
+match = re.search(r'Chromium\s+(\d+)', text)
+if not match:
+    raise SystemExit(f'Could not parse installed Chromium version: {text.strip()}')
+major = int(match.group(1))
+policies = {
+    'HighEfficiencyModeEnabled': True,
+    'BackgroundModeEnabled': False,
+}
+# Chromium introduced the savings-level policy in 126. Keep Bookworm versions
+# below that threshold compatible while using its maximum saver on newer builds.
+if major >= 126:
+    policies['MemorySaverModeSavings'] = 2
+Path('/etc/chromium/policies/managed/vesper-low-memory.json').write_text(
+    json.dumps(policies, indent=2) + '\n')
+print(f'Chromium {major}: enabled memory saver and disabled background mode' +
+      (' with maximum savings.' if major >= 126 else '.'))
+PYCFG
+fi
 mkdir -p /etc/chromium/policies/recommended
 cat > /etc/chromium/policies/recommended/vesper-search.json <<'JSON'
 {

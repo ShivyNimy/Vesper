@@ -194,10 +194,8 @@ mkdir -p "${CHROOT_INC}/usr/lib/systemd/system"
 install -m 0644 "${SCRIPT_DIR}/config/vesper-safe-graphics.service" "${CHROOT_INC}/usr/lib/systemd/system/vesper-safe-graphics.service"
 install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/bin/vesper-diagnostics"
 
-# Compressed RAM swap: 25% logical capacity, allocated only as used; HDD swap
-# remains available at its existing priority. Do not repartition user disks.
-mkdir -p "${CHROOT_INC}/etc/default"
-printf 'ALGO=lz4\nPERCENT=25\nPRIORITY=100\n' > "${CHROOT_INC}/etc/default/zramswap"
+# Backed-up LZ4 zram + swappiness tuning for 4 GB / HDD systems.
+install -m 0755 "${SCRIPT_DIR}/config/setup-low-memory.sh" "${CHROOT_INC}/usr/share/vesper/setup-low-memory.sh"
 install -m 0755 "${SCRIPT_DIR}/config/vesper-gnome-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
 
 # Live chroot hook: Plymouth splash, Flathub, services, default desktop theme
@@ -223,6 +221,7 @@ systemctl enable bluetooth || true
 systemctl enable gdm3
 ln -sf /lib/systemd/system/gdm3.service /etc/systemd/system/display-manager.service
 printf "/usr/sbin/gdm3\n" > /etc/X11/default-display-manager
+bash /usr/share/vesper/setup-low-memory.sh apply
 systemctl enable zramswap.service
 systemctl enable vesper-safe-graphics.service
 

@@ -292,10 +292,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Install and run the native browser in Debian
+      - name: Install and run Chromium under a 4 GiB memory ceiling
         run: |
+          python3 tests/low-memory-config.test.py
           mkdir -p browser-test-results
-          docker run --rm -v "$PWD:/workspace" -w /workspace debian:bookworm \
+          docker run --rm --memory=4g --memory-swap=4g -v "$PWD:/workspace" -w /workspace debian:bookworm \
             bash os-builder/tests/native-browser.sh
       - uses: actions/upload-artifact@v4
         if: always()

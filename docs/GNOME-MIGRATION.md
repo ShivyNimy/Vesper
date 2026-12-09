@@ -184,3 +184,27 @@ command. Existing low-profile users pick up the new setting once at next login;
 users who selected restore are not silently switched back. No services, network,
 updates or security features are disabled. This is a workload reduction, not a
 measured speed guarantee; hardware and VM graphics acceleration affect results.
+
+## 4 GB / HDD Chromium responsiveness
+
+The new Debian Chromium setup applies system-managed policies: **High Efficiency /
+Memory Saver is on**, the newest supported Chromium receives the maximum savings
+level (inactive tabs reload when selected again), and background Chromium processes
+are disabled after the last window closes. The policies are version-gated and do not
+weaken Chromium's renderer sandbox or impose arbitrary process limits.
+
+The low-memory helper uses **LZ4 zram with a 50% logical-size cap and priority 100**
+plus `vm.swappiness=100`, so compressed RAM swap is preferred over lower-priority
+HDD swap during pressure. The cap is a maximum, not memory reserved at boot. Original
+zram/sysctl files are backed up at `/var/lib/vesper/performance-backups`; the helper
+can restore them using `sudo /usr/share/vesper/setup-low-memory.sh restore`. Reboot
+after applying/restoring to load the zram/sysctl settings. Existing user data and
+Chromium profiles are not deleted.
+
+CI validates the managed policy against the installed Bookworm Chromium version and
+launches an X11 Chromium window under a 4 GiB cgroup limit. This checks startup/render
+under a memory cap, not responsiveness on any specific 4 GB CPU/GPU/HDD or complex
+website. Memory Saver may reload background tabs; keep fewer tabs open. If Chromium
+still becomes unresponsive, collect `free -h`, `swapon --show`, `zramctl`, and
+`journalctl -k -b | grep -Ei 'oom|out of memory|killed process'` before changing
+GPU settings; browser stalls may be graphics or storage I/O rather than RAM.
