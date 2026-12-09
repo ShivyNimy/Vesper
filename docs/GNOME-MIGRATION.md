@@ -172,3 +172,15 @@ The existing NetworkManager, BlueZ and common Wi-Fi firmware packages are retain
 Existing user extension preferences can override the system default; enable
 `vesper-connectivity@vesper` with GNOME Extensions if necessary. This extension
 is specific to GNOME 43; the nested desktop test is not a hardware connectivity test.
+
+### Additional low-memory search optimization
+
+The automatic low-memory profile (up to 4,500,000 KiB RAM) now also sets
+`org.gnome.desktop.search-providers disable-external` to true. GNOME Overview
+will not query external application search providers, so some search results are
+unavailable; apps still open normally and built-in search remains. Its previous
+user preference is backed up separately and restored with the existing `restore`
+command. Existing low-profile users pick up the new setting once at next login;
+users who selected restore are not silently switched back. No services, network,
+updates or security features are disabled. This is a workload reduction, not a
+measured speed guarantee; hardware and VM graphics acceleration affect results.

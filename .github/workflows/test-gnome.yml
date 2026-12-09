@@ -34,7 +34,7 @@ jobs:
           for file in ['gnome-test.log', 'gnome-results/shell.log', 'gnome-results/dock.txt', 'gnome-results/connectivity.txt']:
               p = Path(file)
               if p.exists():
-                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-22:])
+                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-80:])
                   print('::notice title=GNOME::' + text.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
           PY
       - uses: actions/upload-artifact@v4

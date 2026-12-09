@@ -26,7 +26,8 @@ let indicator;
 function init() {}
 function enable() {
     indicator = new Indicator();
-    Main.panel.statusArea.quickSettings.addExternalIndicator(indicator);
+    for (const item of indicator.quickSettingsItems)
+        Main.panel.statusArea.quickSettings.menu.addItem(item);
 }
 function disable() {
     for (const item of indicator.quickSettingsItems) item.destroy();

@@ -37,11 +37,14 @@ gsettings get org.gnome.desktop.background picture-uri | grep obsidian-bloom
 gsettings get org.gnome.shell enabled-extensions | grep dash-to-dock
 DCONF_PROFILE=gdm gsettings get org.gnome.login-screen logo | grep vesper-logo
 before=$(gsettings get org.gnome.desktop.interface enable-animations)
+search_before=$(gsettings get org.gnome.desktop.search-providers disable-external)
 /usr/share/vesper/vesper-performance.sh low
 test "$(gsettings get org.gnome.desktop.interface enable-animations)" = false
+test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = true
 test "$(gsettings get org.gnome.nautilus.preferences show-image-thumbnails)" = "'never'"
 /usr/share/vesper/vesper-performance.sh restore
 test "$(gsettings get org.gnome.desktop.interface enable-animations)" = "$before"
+test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = "$search_before"
 gnome-shell --nested --wayland > /workspace/gnome-results/shell.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT
