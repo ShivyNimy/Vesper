@@ -184,6 +184,10 @@ if [[ "$ARCH" == "amd64" ]]; then
     done
 fi
 
+install -m 0755 "${SCRIPT_DIR}/cli/vesper-display-recovery" "${CHROOT_INC}/usr/local/bin/vesper-display-recovery"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-safe-graphics.sh" "${CHROOT_INC}/usr/share/vesper/vesper-safe-graphics.sh"
+mkdir -p "${CHROOT_INC}/usr/lib/systemd/system"
+install -m 0644 "${SCRIPT_DIR}/config/vesper-safe-graphics.service" "${CHROOT_INC}/usr/lib/systemd/system/vesper-safe-graphics.service"
 install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/bin/vesper-diagnostics"
 
 # Compressed RAM swap: 25% logical capacity, allocated only as used; HDD swap
@@ -216,8 +220,11 @@ systemctl enable gdm3
 ln -sf /lib/systemd/system/gdm3.service /etc/systemd/system/display-manager.service
 printf "/usr/sbin/gdm3\n" > /etc/X11/default-display-manager
 systemctl enable zramswap.service
+systemctl enable vesper-safe-graphics.service
 
 /usr/share/vesper/setup-gnome.sh
+# Conservative default for older GPUs/VMs; original GDM config is backed up.
+/usr/local/bin/vesper-display-recovery --apply
 python3 /usr/share/vesper/apply-boot-branding.py --apply --desktop gnome --refresh
 HOOK
 chmod +x config/hooks/live/0100-vesper-setup.hook.chroot

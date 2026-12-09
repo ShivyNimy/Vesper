@@ -18,7 +18,7 @@ apt-get install -y gnome-shell gnome-session gnome-settings-daemon gnome-control
     gnome-software gnome-software-plugin-flatpak flatpak fonts-inter fonts-jetbrains-mono \
     python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 zenity curl ca-certificates
 install -d /usr/local/bin /usr/share/vesper /usr/share/vesper-store /usr/share/applications /usr/share/backgrounds/vesper
-for command in vesper-pkg vesper-install-file vesper-diagnostics; do
+for command in vesper-pkg vesper-install-file vesper-diagnostics vesper-display-recovery; do
     install -m 0755 "$HERE/cli/$command" "/usr/local/bin/$command"
 done
 install -m 0755 "$HERE/vesper-store/vesper-store.py" /usr/local/bin/vesper-store

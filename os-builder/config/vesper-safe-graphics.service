@@ -1,0 +1,13 @@
+[Unit]
+Description=Vesper opt-in Xorg graphics recovery
+After=local-fs.target
+Before=display-manager.service gdm3.service
+ConditionKernelCommandLine=vesper.graphics=safe
+
+[Service]
+Type=oneshot
+ExecStart=/usr/share/vesper/vesper-safe-graphics.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=graphical.target

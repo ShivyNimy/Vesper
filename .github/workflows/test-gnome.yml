@@ -5,6 +5,8 @@ on:
     branches: ['arena/53bebf1f-vesper']
     paths:
       - 'os-builder/config/setup-gnome.sh'
+      - 'os-builder/cli/vesper-display-recovery'
+      - 'os-builder/config/vesper-safe-graphics*'
       - 'os-builder/config/vesper-gnome-performance.sh'
       - 'os-builder/config/packages.list.chroot'
       - 'os-builder/tests/native-gnome.sh'

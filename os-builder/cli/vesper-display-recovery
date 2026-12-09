@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Backed-up GDM Xorg fallback. Does not restart the display manager or disable GPU drivers."""
+import argparse
+import configparser
+from datetime import datetime, timezone
+from io import StringIO
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+
+def apply(root):
+    config = root / 'etc/gdm3/daemon.conf'
+    sessions = root / 'usr/share/xsessions'
+    session = next((name for name in ('gnome-xorg.desktop', 'gnome.desktop') if (sessions/name).is_file()), None)
+    if not session:
+        raise ValueError('No GNOME Xorg session installed. No files changed.')
+    parser = configparser.ConfigParser(interpolation=None, strict=False)
+    parser.optionxform = str
+    if config.exists(): parser.read(config)
+    if not parser.has_section('daemon'): parser.add_section('daemon')
+    # Idempotent when already configured, without losing the original backup.
+    if parser.get('daemon', 'WaylandEnable', fallback='') == 'false' and parser.get('daemon', 'DefaultSession', fallback='') == session:
+        print('GDM already configured for GNOME on Xorg. No files changed.')
+        return
+    backup = root / 'var/lib/vesper/display-backups' / datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    backup.mkdir(parents=True)
+    if config.exists() or config.is_symlink():
+        # Save the effective contents: preserve a symlink target without following
+        # that symlink for the replacement write.
+        shutil.copy2(config, backup/'daemon.conf')
+    else:
+        (backup/'previously-absent').touch()
+    parser.set('daemon', 'WaylandEnable', 'false')
+    parser.set('daemon', 'DefaultSession', session)
+    output = StringIO(); parser.write(output)
+    config.parent.mkdir(parents=True, exist_ok=True)
+    temp = config.with_name('daemon.conf.vesper-new')
+    temp.write_text(output.getvalue()); temp.chmod(0o644)
+    temp.replace(config)
+    print('GDM Xorg fallback configured. Backup:', backup)
+    print('Save your work, then reboot when ready. No service was restarted.')
+
+
+def restore(root, backup):
+    config = root/'etc/gdm3/daemon.conf'
+    if (backup/'daemon.conf').is_file():
+        config.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(backup/'daemon.conf', config)
+    elif (backup/'previously-absent').is_file():
+        config.unlink(missing_ok=True)
+    else:
+        raise ValueError('Not a valid display recovery backup. No files changed.')
+    print('Restored saved GDM configuration. Save work and reboot when ready.')
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    group = p.add_mutually_exclusive_group(required=True)
+    group.add_argument('--apply', action='store_true')
+    group.add_argument('--restore', type=Path)
+    group.add_argument('--report', action='store_true')
+    p.add_argument('--root', type=Path, default=Path('/'), help='Test fixture root; default is the installed system.')
+    args = p.parse_args()
+    root = args.root.resolve()
+    if root == Path('/') and os.geteuid() != 0:
+        p.error('Use sudo; the report reads system journals, and apply/restore changes GDM configuration.')
+    if args.apply: apply(root)
+    elif args.restore: restore(root, args.restore)
+    else:
+        if root != Path('/'): p.error('--report requires the real system')
+        for cmd in [
+            ['systemctl', '--failed', '--no-pager'],
+            ['journalctl', '-b', '-u', 'gdm3', '-u', 'gdm', '--no-pager', '-n', '100'],
+            ['journalctl', '-b', '-k', '-p', 'warning', '--no-pager', '-n', '60'],
+            ['free', '-h'],
+        ]:
+            print('\n$ ' + ' '.join(cmd), flush=True)
+            subprocess.run(cmd, check=False, timeout=20)
+        print('No data uploaded. Review logs for private information before sharing.')
+
+
+if __name__ == '__main__':
+    try: main()
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        raise SystemExit(str(error))

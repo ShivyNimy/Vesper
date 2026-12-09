@@ -9,6 +9,8 @@ cp -R os-builder/config/branding /usr/share/vesper/
 cp public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/
 install -m 0755 os-builder/config/vesper-gnome-performance.sh /usr/share/vesper/vesper-performance.sh
 bash os-builder/config/setup-gnome.sh
+python3 os-builder/cli/vesper-display-recovery --apply
+grep -q "WaylandEnable = false" /etc/gdm3/daemon.conf
 # Actual installed extension and service, not merely package-list assertions.
 test -s /usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com/metadata.json
 test -s /lib/systemd/system/gdm3.service

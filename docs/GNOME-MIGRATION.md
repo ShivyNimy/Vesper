@@ -80,3 +80,57 @@ logind). Nested software rendering is not evidence of GPU performance, full ISO
 boot, GDM/PAM login or real-hardware compatibility. Those require the new image.
 Legacy Plasma tests/assets remain in source for historical releases, but are not
 copied into the new ISO. The web preview and old screenshots are not exact GNOME previews.
+
+## Black-screen / display restart recovery
+
+The reported repeated black screens are not yet diagnosed: no guest journal or
+hardware/VM details have been received. The new image defaults GDM to Xorg (not
+Wayland) as a conservative compatibility fallback. This is not a guarantee that a
+GPU, memory-pressure or GNOME crash is fixed, and does not disable kernel drivers.
+The original GDM config is saved in `/var/lib/vesper/display-backups`.
+
+New BIOS/UEFI boot menus include **Vesper display recovery (Xorg, visible messages)**.
+It uses `vesper.graphics=safe plymouth.enable=0`, applies Xorg before the login
+manager starts, and exposes messages instead of concealing them behind Plymouth.
+Unlike the separate last-resort nomodeset entry, it preserves normal kernel graphics
+modesetting. On a nonpersistent live USB its changes disappear at reboot; on a
+persistent/installed system the backed-up GDM setting remains until restored.
+
+From a working console on the NEW image:
+
+```sh
+sudo vesper-display-recovery --report
+sudo vesper-display-recovery --apply
+# Save work before rebooting. The helper itself never restarts GDM.
+sudo reboot
+```
+
+To restore, use `sudo vesper-display-recovery --restore /var/lib/vesper/display-backups/ACTUAL_TIMESTAMP`
+and reboot when safe. Never send account passwords; review diagnostic logs before
+sharing. On OLD ISOs the helper and new menu do not exist; use the manual fallback
+below or download a new image after its build succeeds.
+
+Old-ISO temporary test (TTY via Ctrl+Alt+F3, live user `vesper`, live password `live`):
+
+```sh
+sudo cp -a /etc/gdm3/daemon.conf /etc/gdm3/daemon.conf.before-xorg-$(date +%s)
+sudo python3 - <<'PY'
+import configparser
+from pathlib import Path
+p = Path('/etc/gdm3/daemon.conf')
+c = configparser.ConfigParser(interpolation=None, strict=False)
+c.optionxform = str
+c.read(p)
+if not c.has_section('daemon'): c.add_section('daemon')
+c.set('daemon', 'WaylandEnable', 'false')
+with p.open('w') as f: c.write(f)
+PY
+# This ends graphical sessions: save work first. In a nonpersistent live session,
+# restarting GDM keeps the temporary setting, whereas rebooting may discard it.
+sudo systemctl restart gdm3
+```
+
+If it still loops, inspect `sudo journalctl -b -u gdm3 -u gdm --no-pager -n 80` and
+`sudo journalctl -b -k -p warning --no-pager -n 60`. A display loop cannot be diagnosed
+from the splash progress bar alone. Nested-container tests do not reproduce real
+GDM/PAM or hardware display restarts.
