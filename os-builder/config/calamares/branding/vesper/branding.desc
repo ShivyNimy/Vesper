@@ -21,6 +21,7 @@ strings:
     releaseNotesUrl:     https://github.com/ShivyNimy/Vesper/releases
 
 images:
+    productLogo:         "/usr/share/icons/hicolor/scalable/apps/vesper-logo.svg"
     productWallpaper:    "/usr/share/backgrounds/vesper/obsidian-bloom.jpg"
 
 style:

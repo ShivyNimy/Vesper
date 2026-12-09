@@ -1,0 +1,10 @@
+[SddmGreeterTheme]
+Name=Vesper
+Description=Lightweight Vesper login screen
+Author=Vesper OS Project
+License=MIT
+Type=sddm-theme
+Version=1.0
+MainScript=Main.qml
+Theme-Id=vesper
+Theme-API=2.0

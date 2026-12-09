@@ -100,8 +100,7 @@ kwriteconfig5 --file kwinrc --group Plugins --key magiclampEnabled false
 kwriteconfig5 --file kwinrc --group Effect-blur --key BlurStrength 10
 kwriteconfig5 --file kwinrc --group Effect-blur --key NoiseStrength 2
 kwriteconfig5 --file kglobalshortcutsrc --group org.kde.krunner.desktop --key _launch 'Meta+Space,Alt+F2,KRunner'
-# Allow live-config's initial desktop defaults to settle before replacing layout.
-if [[ "${1:-}" == --first-login ]]; then sleep 12; fi
+# No unconditional startup delay; DBus readiness is checked above.
 result=$("$DBUS" org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat "$ASSETS/plasma-vesper-layout.js")")
 printf '%s\n' "$result"
 [[ "$result" == *VESPER_LAYOUT_APPLIED* ]] || { echo "Layout failed. Backup: $backup"; exit 1; }
