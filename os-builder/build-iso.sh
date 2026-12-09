@@ -170,7 +170,8 @@ mkdir -p config/hooks/live
 cat > config/hooks/live/0999-vesper-branding.hook.binary <<'BINARY'
 #!/bin/sh
 set -eu
-python3 config/brand-live-media.py binary
+# live-build runs binary hooks with the binary staging directory as cwd.
+python3 ../config/brand-live-media.py .
 BINARY
 chmod +x config/hooks/live/0999-vesper-branding.hook.binary
 if [[ "$ARCH" == "amd64" ]]; then
