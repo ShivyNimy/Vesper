@@ -1,40 +1,38 @@
-# Vesper OS Plymouth Boot Animation Script
+# Small cached sprites, no video decoder, particle effects or busy refresh loop.
 Window.SetBackgroundTopColor(0.027, 0.031, 0.055);
 Window.SetBackgroundBottomColor(0.051, 0.063, 0.118);
-
-screen_w = Window.GetWidth();
-screen_h = Window.GetHeight();
-
-# Title label rendered neatly at center below logo slot
-title_img = Image.Text("Vesper OS", 0.94, 0.96, 1.0, 1.0, "Inter Bold 28");
-title_sprite = Sprite(title_img);
-title_sprite.SetX(screen_w / 2 - title_img.GetWidth() / 2);
-title_sprite.SetY(screen_h / 2 - 42);
-
-sub_img = Image.Text("1.0 Twilight", 0.58, 0.64, 0.80, 0.85, "Inter 12");
-sub_sprite = Sprite(sub_img);
-sub_sprite.SetX(screen_w / 2 - sub_img.GetWidth() / 2);
-sub_sprite.SetY(screen_h / 2 + 2);
-
-# Minimal macOS-style horizontal progress bar
-bar_w = 240;
-bar_h = 5;
-bar_x = screen_w / 2 - bar_w / 2;
-bar_y = screen_h / 2 + 46;
-
-track_img = Image.Text("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━", 0.25, 0.29, 0.42, 0.7, "JetBrains Mono 8");
-track_sprite = Sprite(track_img);
-track_sprite.SetX(screen_w / 2 - track_img.GetWidth() / 2);
-track_sprite.SetY(bar_y);
-
-status_sprite = Sprite();
-
-fun progress_callback(duration, progress) {
-    pct = Math.Int(progress * 100);
-    label = Image.Text("Starting Vesper Wayland Session (" + pct + "%)", 0.55, 0.62, 0.78, 0.75, "Inter 10");
-    status_sprite.SetImage(label);
-    status_sprite.SetX(screen_w / 2 - label.GetWidth() / 2);
-    status_sprite.SetY(bar_y + 22);
+w = Window.GetWidth(); h = Window.GetHeight();
+logo = Image("vesper-logo.png");
+mark = Sprite(logo); mark.SetX(w / 2 - 64); mark.SetY(h / 2 - 140);
+title = Image.Text("Vesper", 0.94, 0.96, 1, 1, "Sans 28");
+title_sprite = Sprite(title);
+title_sprite.SetX(w / 2 - title.GetWidth() / 2); title_sprite.SetY(h / 2 + 6);
+bar = Image("progress.png");
+track = Sprite(bar); track.SetX(w / 2 - 120); track.SetY(h / 2 + 64); track.SetOpacity(0.18);
+fill = Sprite(); fill.SetX(w / 2 - 120); fill.SetY(h / 2 + 64);
+message = Sprite(); message.SetY(h / 2 + 90);
+fun show_text(text) {
+    image = Image.Text(text, 0.8, 0.85, 0.96, 1, "Sans 12");
+    message.SetImage(image); message.SetX(w / 2 - image.GetWidth() / 2);
 }
-
+fun progress_callback(duration, progress) {
+    width = Math.Int(progress * 240);
+    if (width < 1) width = 1;
+    if (width > 240) width = 240;
+    fill.SetImage(bar.Scale(width, 4));
+    mark.SetOpacity(0.65 + progress * 0.35);
+}
+# Preserve disk-unlock and interactive boot prompts; never show password text.
+fun password_callback(prompt, bullets) {
+    dots = "";
+    for (i = 0; i < bullets; i++) dots += "*";
+    show_text(prompt + "  " + dots);
+}
+fun question_callback(prompt, entry) { show_text(prompt + " " + entry); }
+fun normal_callback() { show_text(""); }
+fun message_callback(text) { show_text(text); }
 Plymouth.SetBootProgressFunction(progress_callback);
+Plymouth.SetDisplayPasswordFunction(password_callback);
+Plymouth.SetDisplayQuestionFunction(question_callback);
+Plymouth.SetDisplayNormalFunction(normal_callback);
+Plymouth.SetMessageFunction(message_callback);

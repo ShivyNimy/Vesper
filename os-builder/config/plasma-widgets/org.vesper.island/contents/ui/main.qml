@@ -29,7 +29,7 @@ Item {
     Pill {
         width: 104; anchors.left: parent.left; anchors.leftMargin: 8
         Row { anchors.centerIn: parent; spacing: 10
-            Rectangle { width: 3; height: 14; radius: 2; anchors.verticalCenter: parent.verticalCenter; color: "#9caaff" }
+            PlasmaCore.IconItem { source: "vesper-logo"; width: 20; height: 20; anchors.verticalCenter: parent.verticalCenter }
             Text { text: "Vesper"; color: "#eef0fa"; font.family: "Inter"; font.pixelSize: 12; font.weight: Font.DemiBold }
         }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.run("qdbus org.kde.krunner /App display") }

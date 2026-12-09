@@ -58,11 +58,7 @@ Item {
             Rectangle {
                 anchors.centerIn: parent; width: root.iconSize; height: width; radius: 13
                 gradient: Gradient { GradientStop { position: 0; color: "#35415e" } GradientStop { position: 1; color: "#162036" } }
-                Grid { anchors.centerIn: parent; columns: 3; spacing: 4
-                    Repeater { model: ["#818cf8","#38bdf8","#fb7185","#34d399","#fbbf24","#a78bfa","#60a5fa","#e2e8f0","#fb923c"]
-                        Rectangle { width: 6; height: 6; radius: 2; color: modelData }
-                    }
-                }
+                PlasmaCore.IconItem { anchors.centerIn: parent; width: parent.width * 0.85; height: width; source: "vesper-logo" }
                 scale: launchMouse.containsMouse && root.motion ? 1.14 : 1
                 Behavior on scale { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
                 MouseArea { id: launchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: runner.connectSource("qdbus org.kde.krunner /App display") }
@@ -98,8 +94,7 @@ Item {
                     border.color: "#306e80a0"
                     Behavior on scale { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
                     Behavior on y { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }
-                    PlasmaCore.IconItem { anchors.centerIn: parent; width: parent.width * 0.7; height: width; source: model.decoration; visible: tile.launcher.indexOf("vesper-store") < 0; active: mouse.containsMouse }
-                    Text { anchors.centerIn: parent; text: "V"; visible: tile.launcher.indexOf("vesper-store") >= 0; color: "#eef4ff"; font.family: "Inter"; font.pixelSize: parent.width * 0.72; font.weight: Font.Bold }
+                    PlasmaCore.IconItem { anchors.centerIn: parent; width: parent.width * 0.7; height: width; source: tile.launcher.indexOf("vesper-store") >= 0 ? "vesper-logo" : model.decoration; active: mouse.containsMouse }
                 }
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: -7; width: tile.active ? 15 : 5; height: 3; radius: 2; color: tile.active ? plasmoid.configuration.AccentColor : "#acb4c8"; visible: tile.running
                     Behavior on width { NumberAnimation { duration: root.duration; easing.type: Easing.OutCubic } }

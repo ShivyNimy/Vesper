@@ -280,3 +280,17 @@ or large games alongside it, and prefer native Debian applications when availabl
 On a 4 GB host, test on physical hardware rather than allocating most of its RAM
 to VirtualBox. Disk installation is normally more responsive than a live USB.
 No measured idle RAM, frame-rate or application compatibility claim is made yet.
+
+### Vesper shell and boot branding
+
+The native launcher, top-left desktop mark, Store desktop entry and OS identity
+icon use the project's split-prism V logo. The full ISO's Plymouth splash uses
+that same logo with a progress-driven reveal and small progress bar, not a video
+or looping particle animation. Disk-unlock/password and other boot prompts retain
+their callbacks; actual encrypted boot behavior still needs VM/hardware validation.
+The initramfs is regenerated when selecting the theme. The appearance updater
+changes desktop branding only, not Plymouth or the bootloader.
+
+Firmware/vendor logos before the OS starts are outside Vesper's control. Third-party
+application icons, KDE/Debian attribution, licenses and diagnostic identifiers are
+retained: Vesper branding does not imply Vesper authored those components.

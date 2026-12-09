@@ -126,6 +126,8 @@ cp "${SCRIPT_DIR}/config/plasma-vesper-layout.js" "${CHROOT_INC}/usr/share/vespe
 cp "${SCRIPT_DIR}/config/vesper-macos-theme.sh" "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh"
 cp "${SCRIPT_DIR}/config/setup-compat-layers.sh" "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.plymouth" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
+cp "${SCRIPT_DIR}/config/plymouth/"*.png "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
+cp -R "${SCRIPT_DIR}/config/branding" "${CHROOT_INC}/usr/share/vesper/"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.script" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
 
 # Calamares blank-PC graphical installer branding + Live Desktop shortcut
@@ -179,7 +181,7 @@ cat > config/hooks/live/0100-vesper-setup.hook.chroot <<'HOOK'
 set -euo pipefail
 
 if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme vesper || true
+    plymouth-set-default-theme -R vesper
 fi
 
 if command -v flatpak >/dev/null 2>&1; then

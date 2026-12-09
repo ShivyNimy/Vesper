@@ -7,6 +7,7 @@ apt-get install -y plasma-desktop plasma-workspace kwin-x11 qdbus qtchooser libq
 install -d /usr/share/vesper /usr/share/backgrounds/vesper
 cp -R os-builder/config/plasma-widgets os-builder/config/plasma-theme os-builder/config/plasma-wallpapers /usr/share/vesper/
 install -m 0755 os-builder/config/vesper-performance.sh /usr/share/vesper/vesper-performance.sh
+cp -R os-builder/config/branding /usr/share/vesper/
 install -m 0755 os-builder/config/vesper-macos-theme.sh /usr/share/vesper/vesper-macos-theme.sh
 install -m 0644 os-builder/config/plasma-vesper-layout.js /usr/share/vesper/plasma-vesper-layout.js
 install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/obsidian-bloom.jpg

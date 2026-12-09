@@ -10,6 +10,9 @@ if [[ "${1:-}" == --install-system ]]; then
     [[ $EUID -eq 0 ]] || { echo 'System setup requires sudo.' >&2; exit 1; }
     test -s "$ASSETS/plasma-vesper-layout.js"
     test -d "$ASSETS/plasma-widgets/org.vesper.dock"
+    install -d /usr/share/icons/hicolor/scalable/apps
+    install -m 0644 "$ASSETS/branding/vesper-logo.svg" /usr/share/icons/hicolor/scalable/apps/vesper-logo.svg
+    gtk-update-icon-cache -f -t /usr/share/icons/hicolor 2>/dev/null || true
     install -d /usr/share/plasma/wallpapers
     cp -R "$ASSETS/plasma-wallpapers/"* /usr/share/plasma/wallpapers/
     install -d /usr/share/plasma/plasmoids /usr/share/plasma/desktoptheme/vesper-glass

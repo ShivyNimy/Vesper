@@ -65,6 +65,8 @@ install_file "cli/vesper-pkg" "/usr/local/bin/vesper-pkg" 0755
 install_file "vesper-store/vesper-store.py" "/usr/local/bin/vesper-store" 0755
 install_file "vesper-store/catalog.json" "/usr/share/vesper-store/catalog.json" 0644
 install_file "vesper-store/vesper-store.desktop" "/usr/share/applications/vesper-store.desktop" 0644
+mkdir -p /usr/share/vesper/branding
+install_file "config/branding/vesper-logo.svg" /usr/share/vesper/branding/vesper-logo.svg
 for widget in island dock clock; do
     dest="/usr/share/vesper/plasma-widgets/org.vesper.${widget}"
     mkdir -p "$dest/contents/ui"
