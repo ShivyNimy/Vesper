@@ -9,6 +9,8 @@ on:
       - 'os-builder/config/plasma-widgets/**'
       - 'os-builder/config/plasma-theme/**'
       - 'os-builder/config/plasma-wallpapers/**'
+      - 'os-builder/config/look-and-feel/**'
+      - 'os-builder/config/apply-boot-branding.py'
       - 'os-builder/tests/native-appearance.sh'
       - '.github/workflows/test-appearance.yml'
 permissions:

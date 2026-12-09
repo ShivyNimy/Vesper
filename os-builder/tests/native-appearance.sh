@@ -12,6 +12,9 @@ install -m 0755 os-builder/config/vesper-macos-theme.sh /usr/share/vesper/vesper
 install -m 0644 os-builder/config/plasma-vesper-layout.js /usr/share/vesper/plasma-vesper-layout.js
 install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/obsidian-bloom.jpg
 /usr/share/vesper/vesper-macos-theme.sh --install-system
+mkdir -p /usr/share/vesper/boot-assets
+cp -R os-builder/config/{os-release,boot,plymouth,sddm,look-and-feel} /usr/share/vesper/boot-assets/
+python3 os-builder/config/apply-boot-branding.py --apply
 install -m 0755 os-builder/vesper-store/vesper-store.py /usr/local/bin/vesper-store
 install -d /usr/share/vesper-store
 install -m 0644 os-builder/vesper-store/catalog.json /usr/share/vesper-store/catalog.json
@@ -27,6 +30,15 @@ set -euo pipefail
 trap 'cp -r "$HOME/.local/state/vesper" /workspace/appearance-results/state 2>/dev/null || true; cp "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" /workspace/appearance-results/ 2>/dev/null || true' EXIT
 kwin_x11 --replace > /workspace/appearance-results/kwin.log 2>&1 &
 plasmashell > /workspace/appearance-results/plasma.log 2>&1 &
+# Prove the NEW profile starts with Vesper, before the repair/reset script runs.
+initial_ok=false
+for attempt in $(seq 1 30); do
+    initial=$(qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'var p=panels(); for(var i=0;i<p.length;i++){var w=p[i].widgets();for(var j=0;j<w.length;j++)print(w[j].type);}' 2>/dev/null || true)
+    if [[ "$initial" == *org.vesper.island* && "$initial" == *org.vesper.dock* ]]; then initial_ok=true; break; fi
+    sleep 1
+done
+$initial_ok || { echo 'Initial look-and-feel did not create the Vesper desktop' >&2; exit 1; }
+printf '%s\n' "$initial" > /workspace/appearance-results/initial-layout.txt
 /usr/share/vesper/vesper-macos-theme.sh --force
 /usr/share/vesper/vesper-performance.sh low
 test "$(kreadconfig5 --file kwinrc --group Plugins --key blurEnabled)" = false

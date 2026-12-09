@@ -80,7 +80,14 @@ def main():
         print('Backup:', backup, flush=True)
         for path in diversions:
             save(path)
-            subprocess.run(['dpkg-divert', '--local', '--add', '--rename', '--divert', path + '.vesper-debian', path], check=True)
+            # Essential base-files identity must never briefly disappear.
+            original = target(path)
+            diverted = target(path + '.vesper-debian')
+            if diverted.exists() or diverted.is_symlink():
+                raise RuntimeError('Refusing to overwrite unregistered diversion backup: ' + str(diverted))
+            if original.exists() or original.is_symlink():
+                shutil.copy2(original, diverted, follow_symlinks=False)
+            subprocess.run(['dpkg-divert', '--local', '--add', '--no-rename', '--divert', path + '.vesper-debian', path], check=True)
             manifest['diversions'].append(path); save_manifest()
         for source, destination in [('sddm/vesper', '/usr/share/sddm/themes/vesper'), ('plymouth', '/usr/share/plymouth/themes/vesper'), ('boot', '/usr/share/vesper/boot'), ('look-and-feel', '/usr/share/plasma/look-and-feel/org.vesper.desktop')]:
             for file in sorted((assets/source).rglob('*')):
