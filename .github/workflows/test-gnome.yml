@@ -5,6 +5,7 @@ on:
     branches: ['arena/53bebf1f-vesper']
     paths:
       - 'os-builder/config/setup-gnome.sh'
+      - 'os-builder/config/gnome-extensions/**'
       - 'os-builder/cli/vesper-display-recovery'
       - 'os-builder/config/vesper-safe-graphics*'
       - 'os-builder/config/vesper-gnome-performance.sh'
@@ -30,7 +31,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          for file in ['gnome-test.log', 'gnome-results/shell.log', 'gnome-results/dock.txt']:
+          for file in ['gnome-test.log', 'gnome-results/shell.log', 'gnome-results/dock.txt', 'gnome-results/connectivity.txt']:
               p = Path(file)
               if p.exists():
                   text = '\n'.join(p.read_text(errors='replace').splitlines()[-22:])

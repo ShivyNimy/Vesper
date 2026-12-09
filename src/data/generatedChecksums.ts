@@ -15,8 +15,8 @@ export const DOWNLOAD_METADATA = {
     filename: 'vesper-os-1.0-builder-kit.tar.gz',
     href: '/downloads/vesper-os-1.0-builder-kit.tar.gz',
     url: 'https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-os-1.0-builder-kit.tar.gz',
-    bytes: 394283,
-    sha256: '75d9b1ff30b57a0c5773c7edfb2e6e1b9a2dcf34539038ba0ecd7e97e9c0f340',
+    bytes: 394910,
+    sha256: 'e08770324a72444d8ecacd5e4eb027f9ce4ebb2fc117fc52cc67e3b76d5148ec',
   },
   bareMetalImg: {
     filename: 'vesper-baremetal-0.1-x86.img',
@@ -36,8 +36,8 @@ export const DOWNLOAD_METADATA = {
     filename: 'install-vesper-desktop.sh',
     href: '/downloads/install-vesper-desktop.sh',
     url: 'https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/install-vesper-desktop.sh',
-    bytes: 2906,
-    sha256: 'a38dc0fb9f67e187170aaf803608f37a61704c1821c9539ee9736fb3f4da09c5',
+    bytes: 3051,
+    sha256: '996f30c98d0ba780caa5bde0bc91493b6043d621e326237ca935d6034cd74182',
   },
   cliTool: {
     filename: 'vesper-pkg',

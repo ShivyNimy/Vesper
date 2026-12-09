@@ -29,6 +29,8 @@ install -m 0644 "$HERE/vesper-commands/vesper-commands.desktop" /usr/share/appli
 install -m 0644 "$HERE/config/vesper-install-file.desktop" /usr/share/applications/
 cp -R "$HERE/config/branding" /usr/share/vesper/
 install -m 0644 "$WALLPAPERS/obsidian-bloom.jpg" /usr/share/backgrounds/vesper/
+install -d /usr/share/gnome-shell/extensions
+cp -R "$HERE/config/gnome-extensions/vesper-connectivity@vesper" /usr/share/gnome-shell/extensions/
 install -m 0755 "$HERE/config/setup-gnome.sh" /usr/share/vesper/setup-gnome.sh
 install -m 0755 "$HERE/config/vesper-gnome-performance.sh" /usr/share/vesper/vesper-performance.sh
 /usr/share/vesper/setup-gnome.sh

@@ -8,6 +8,8 @@ install -d /usr/share/vesper /usr/share/backgrounds/vesper /workspace/gnome-resu
 cp -R os-builder/config/branding /usr/share/vesper/
 cp public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/
 install -m 0755 os-builder/config/vesper-gnome-performance.sh /usr/share/vesper/vesper-performance.sh
+install -d /usr/share/gnome-shell/extensions
+cp -R os-builder/config/gnome-extensions/vesper-connectivity@vesper /usr/share/gnome-shell/extensions/
 bash os-builder/config/setup-gnome.sh
 python3 os-builder/cli/vesper-display-recovery --apply
 grep -q "WaylandEnable = false" /etc/gdm3/daemon.conf
@@ -46,6 +48,8 @@ trap 'kill "$pid" 2>/dev/null || true' EXIT
 sleep 20
 kill -0 "$pid"
 gnome-extensions info dash-to-dock@micxgx.gmail.com | tee /workspace/gnome-results/dock.txt
+gnome-extensions info vesper-connectivity@vesper | tee /workspace/gnome-results/connectivity.txt
+grep -q 'State: ENABLED' /workspace/gnome-results/connectivity.txt
 import -window root /workspace/gnome-results/desktop.png
 printf 'PASS: GNOME schemas, GDM logo defaults, low-memory restore, nested Shell liveness and dock discovery. Real GDM authentication and ISO boot not tested.\n'
 SESSION

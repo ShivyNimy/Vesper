@@ -36,7 +36,7 @@ clock-show-weekday=true
 button-layout='close,minimize,maximize:'
 [org/gnome/shell]
 favorite-apps=['vesper-store.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'chromium.desktop', 'vesper-commands.desktop', 'org.gnome.Settings.desktop']
-enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'vesper-connectivity@vesper']
 disable-user-extensions=false
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'

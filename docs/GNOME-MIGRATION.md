@@ -158,3 +158,17 @@ until the normal display-manager handoff and never delays boot to fill a bar. Th
 there is no claim of being stuck at 20%, nor a fabricated 100% completion. Password
 and boot-question prompts remain. This is an indicator/identity correction, NOT
 proof that display flicker or the GPU mode-switch black interval is eliminated.
+
+## Wi-Fi and Bluetooth quick access
+
+The GNOME 43 Quick Settings menu includes **Wi-Fi Settings** and **Bluetooth
+Settings** shortcuts, which open the real GNOME settings panels. These shortcuts
+are not radio on/off switches and do not claim hardware is connected. GNOME's own
+Wi-Fi and Bluetooth controls appear when supported hardware is detected.
+VirtualBox NAT normally presents a wired Ethernet adapter to the guest; a Wi-Fi
+radio is not exposed by NAT. Bluetooth typically requires supported USB controller
+passthrough. A physical PC needs compatible, unblocked hardware and firmware.
+The existing NetworkManager, BlueZ and common Wi-Fi firmware packages are retained.
+Existing user extension preferences can override the system default; enable
+`vesper-connectivity@vesper` with GNOME Extensions if necessary. This extension
+is specific to GNOME 43; the nested desktop test is not a hardware connectivity test.
