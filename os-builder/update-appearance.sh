@@ -12,6 +12,7 @@ apt-get update
 apt-get install -y qdbus qtchooser libqt5dbus5 plasma-workspace plasma-desktop qml-module-qtquick-controls2 kcalc plasma-systemmonitor breeze breeze-icon-theme fonts-inter fonts-jetbrains-mono zenity
 install -d /usr/share/vesper /usr/share/backgrounds/vesper
 cp -R "$HERE/config/plasma-widgets" "$HERE/config/plasma-theme" "$HERE/config/plasma-wallpapers" /usr/share/vesper/
+install -m 0755 "$HERE/config/vesper-performance.sh" /usr/share/vesper/vesper-performance.sh
 install -m 0755 "$HERE/config/vesper-macos-theme.sh" /usr/share/vesper/vesper-macos-theme.sh
 install -m 0644 "$HERE/config/plasma-vesper-layout.js" /usr/share/vesper/plasma-vesper-layout.js
 install -m 0644 "$WALLPAPERS/obsidian-bloom.jpg" /usr/share/backgrounds/vesper/obsidian-bloom.jpg

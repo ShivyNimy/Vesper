@@ -243,3 +243,40 @@ not constitute a claim that all third-party crashes have been resolved.
 The dock uses eased press feedback and animated running-window indicators without
 continuous decorative animation or added blur passes. This aims to keep idle GPU
 work low; it is not a measured frame-rate or VirtualBox performance guarantee.
+
+### 4 GB RAM / mechanical HDD profile
+
+The full ISO retains the same Plasma top pills, Eclipse clock and floating dock.
+On first appearance setup, computers reporting at most ~4.3 GiB RAM automatically
+receive a low-memory profile: disable expensive KWin blur/background contrast and
+wobbly/magic-lamp effects, disable Baloo file indexing, and start an empty session
+instead of reopening previous applications. Compositing and dock hover animations
+remain enabled. Clocks refresh every 10 seconds (minute changes can lag by 10s).
+
+New full ISOs enable `zram-tools`: LZ4 compressed swap with logical capacity of
+25% of RAM (~1 GB on a 4 GB PC), priority 100. It consumes RAM only as used and
+trades some CPU for less HDD swapping; it does not create additional physical RAM.
+Existing disk swap is not deleted and disks are not repartitioned. No security
+updates, networking or audio services are disabled. The existing-desktop installer
+now leaves optional Windows/Android compatibility setup off unless explicitly
+requested with `VESPER_SKIP_LAYERS=0`; it does not remove existing runtimes.
+
+Manual desktop profile (normal user, no sudo):
+
+```sh
+/usr/share/vesper/vesper-performance.sh low
+/usr/share/vesper/vesper-performance.sh restore
+```
+
+Restore copies the three saved config files back, including their original settings;
+it can overwrite later changes to those same files. Log out/in after either action.
+The appearance updater includes the desktop profile but does **not** install zram.
+For the full ISO check compressed swap after boot with `zramctl` and `swapon --show`.
+To disable its zram service: `sudo systemctl disable --now zramswap.service` (close
+heavy apps first). Re-enable with `sudo systemctl enable --now zramswap.service`.
+
+4 GB is a limited budget: use a few Chromium tabs, avoid running Android containers
+or large games alongside it, and prefer native Debian applications when available.
+On a 4 GB host, test on physical hardware rather than allocating most of its RAM
+to VirtualBox. Disk installation is normally more responsive than a live USB.
+No measured idle RAM, frame-rate or application compatibility claim is made yet.

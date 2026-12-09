@@ -166,6 +166,12 @@ if [[ "$ARCH" == "amd64" ]]; then
     done
 fi
 
+# Compressed RAM swap: 25% logical capacity, allocated only as used; HDD swap
+# remains available at its existing priority. Do not repartition user disks.
+mkdir -p "${CHROOT_INC}/etc/default"
+printf 'ALGO=lz4\nPERCENT=25\nPRIORITY=100\n' > "${CHROOT_INC}/etc/default/zramswap"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
+
 # Live chroot hook: Plymouth splash, Flathub, services, default desktop theme
 mkdir -p config/hooks/live
 cat > config/hooks/live/0100-vesper-setup.hook.chroot <<'HOOK'
@@ -194,6 +200,7 @@ SDDM
 systemctl enable NetworkManager || true
 systemctl enable bluetooth || true
 systemctl enable sddm || true
+systemctl enable zramswap.service
 
 /usr/share/vesper/vesper-macos-theme.sh --install-system
 HOOK

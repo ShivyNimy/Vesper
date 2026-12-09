@@ -5,7 +5,7 @@ Item {
     Image { anchors.fill: parent; source: wallpaper.configuration.Image; fillMode: Image.PreserveAspectCrop; asynchronous: true }
     Rectangle { anchors.fill: parent; color: "black"; opacity: wallpaper.configuration.DimAmount }
     property date now: new Date()
-    Timer { interval: 1000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
+    Timer { interval: 10000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
     PlasmaCore.DataSource {
         id: runner; engine: "executable"
         onNewData: { if (data["exit code"] !== 0) console.warn("Vesper Store: " + data.stderr); disconnectSource(sourceName) }

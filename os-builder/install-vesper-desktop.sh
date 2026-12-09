@@ -88,6 +88,7 @@ mkdir -p /usr/share/vesper/plasma-theme/widgets
 install_file "config/plasma-theme/metadata.desktop" /usr/share/vesper/plasma-theme/metadata.desktop
 install_file "config/plasma-theme/widgets/panel-background.svg" /usr/share/vesper/plasma-theme/widgets/panel-background.svg
 install_file "config/plasma-vesper-layout.js" "/usr/share/vesper/plasma-vesper-layout.js" 0644
+install_file "config/vesper-performance.sh" "/usr/share/vesper/vesper-performance.sh" 0755
 install_file "config/vesper-macos-theme.sh" "/usr/share/vesper/vesper-macos-theme.sh" 0755
 install_file "config/setup-compat-layers.sh" "/usr/share/vesper/setup-compat-layers.sh" 0755
 
@@ -101,7 +102,7 @@ bash /usr/share/vesper/setup-chromium.sh
 log "Enabling Flatpak / Flathub..."
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
 
-if [[ "${VESPER_SKIP_LAYERS:-0}" != "1" ]]; then
+if [[ "${VESPER_SKIP_LAYERS:-1}" != "1" ]]; then
     log "Setting up Windows (Wine/Bottles) and Android (Waydroid) compatibility layers..."
     /usr/share/vesper/setup-compat-layers.sh all || true
 fi

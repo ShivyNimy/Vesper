@@ -6,6 +6,7 @@ apt-get update
 apt-get install -y plasma-desktop plasma-workspace kwin-x11 qdbus qtchooser libqt5dbus5 breeze breeze-icon-theme fonts-inter fonts-jetbrains-mono chromium konsole dolphin kate python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 xdotool qml-module-qtquick-controls2 kcalc plasma-systemmonitor xvfb xauth dbus-x11 imagemagick
 install -d /usr/share/vesper /usr/share/backgrounds/vesper
 cp -R os-builder/config/plasma-widgets os-builder/config/plasma-theme os-builder/config/plasma-wallpapers /usr/share/vesper/
+install -m 0755 os-builder/config/vesper-performance.sh /usr/share/vesper/vesper-performance.sh
 install -m 0755 os-builder/config/vesper-macos-theme.sh /usr/share/vesper/vesper-macos-theme.sh
 install -m 0644 os-builder/config/plasma-vesper-layout.js /usr/share/vesper/plasma-vesper-layout.js
 install -m 0644 public/wallpapers/obsidian-bloom.jpg /usr/share/backgrounds/vesper/obsidian-bloom.jpg
@@ -26,6 +27,9 @@ trap 'cp -r "$HOME/.local/state/vesper" /workspace/appearance-results/state 2>/d
 kwin_x11 --replace > /workspace/appearance-results/kwin.log 2>&1 &
 plasmashell > /workspace/appearance-results/plasma.log 2>&1 &
 /usr/share/vesper/vesper-macos-theme.sh --force
+/usr/share/vesper/vesper-performance.sh low
+test "$(kreadconfig5 --file kwinrc --group Plugins --key blurEnabled)" = false
+test "$(kreadconfig5 --file baloofilerc --group 'Basic Settings' --key 'Indexing-Enabled')" = false
 sleep 15
 import -window root /workspace/appearance-results/desktop.png
 # Actual pointer interaction with the dock: terminal is the fourth slot at 1280px.

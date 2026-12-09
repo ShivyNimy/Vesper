@@ -121,3 +121,6 @@ nano
 vim
 openssh-client
 ufw
+
+# Compressed RAM swap reduces pressure on mechanical disks
+zram-tools

@@ -41,6 +41,7 @@ chmod +x \
     "${PKG_ROOT}/cli/vesper-pkg" \
     "${PKG_ROOT}/vesper-store/vesper-store.py" \
     "${PKG_ROOT}/config/vesper-macos-theme.sh" \
+    "${PKG_ROOT}/config/vesper-performance.sh" \
     "${PKG_ROOT}/config/setup-compat-layers.sh"
 
 # Build deterministic tar.gz archive

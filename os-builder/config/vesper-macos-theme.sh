@@ -47,7 +47,10 @@ fi
 mkdir -p "$STATE" "$CONFIG"
 exec 9>"$STATE/appearance.lock"
 flock -n 9 || exit 0
-if [[ "${1:-}" != --force && "${1:-}" != --ask && -f "$STATE/$VERSION" ]]; then exit 0; fi
+if [[ "${1:-}" != --force && "${1:-}" != --ask && -f "$STATE/$VERSION" ]]; then
+    [[ ! -x "$ASSETS/vesper-performance.sh" ]] || "$ASSETS/vesper-performance.sh" --auto
+    exit 0
+fi
 if [[ "${1:-}" == --ask ]]; then
     zenity --question --title='Apply Vesper appearance?' --text='This replaces your panels and wallpaper. Your current configuration will be backed up in ~/.local/state/vesper. Continue?' || exit 0
 fi
@@ -87,7 +90,9 @@ kwriteconfig5 --file kdeglobals --group KDE --key AnimationDurationFactor 0.75
 kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
 kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ''
 kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key BorderSize None
-kwriteconfig5 --file kwinrc --group Plugins --key blurEnabled true
+blur=true
+if [[ -f "$STATE/performance-profile" ]] && [[ $(cat "$STATE/performance-profile") == low ]]; then blur=false; fi
+kwriteconfig5 --file kwinrc --group Plugins --key blurEnabled "$blur"
 kwriteconfig5 --file kwinrc --group Plugins --key magiclampEnabled false
 kwriteconfig5 --file kwinrc --group Effect-blur --key BlurStrength 10
 kwriteconfig5 --file kwinrc --group Effect-blur --key NoiseStrength 2
@@ -99,5 +104,6 @@ printf '%s\n' "$result"
 [[ "$result" == *VESPER_LAYOUT_APPLIED* ]] || { echo "Layout failed. Backup: $backup"; exit 1; }
 "$DBUS" org.kde.KWin /KWin reconfigure || true
 # Panel theme may fully reload at next login; settings and layout are now saved.
+[[ ! -x "$ASSETS/vesper-performance.sh" ]] || "$ASSETS/vesper-performance.sh" --auto
 touch "$STATE/$VERSION"
 echo "Applied Vesper native appearance. Backup: $backup"

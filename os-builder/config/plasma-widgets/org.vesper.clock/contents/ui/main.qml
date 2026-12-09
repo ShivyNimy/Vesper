@@ -13,7 +13,7 @@ Item {
     Layout.preferredWidth: 400
     Layout.preferredHeight: 240
     property date now: new Date()
-    Timer { interval: 1000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
+    Timer { interval: 10000; running: root.visible; repeat: true; onTriggered: root.now = new Date() }
     PlasmaCore.DataSource {
         id: runner; engine: "executable"
         onNewData: { if (data["exit code"] !== 0) console.warn("Vesper Store: " + data.stderr); disconnectSource(sourceName) }
