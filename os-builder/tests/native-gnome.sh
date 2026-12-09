@@ -11,7 +11,8 @@ install -m 0755 os-builder/config/vesper-gnome-performance.sh /usr/share/vesper/
 bash os-builder/config/setup-gnome.sh
 # Actual installed extension and service, not merely package-list assertions.
 test -s /usr/share/gnome-shell/extensions/dash-to-dock@micxgx.gmail.com/metadata.json
-systemctl cat gdm3 >/workspace/gnome-results/gdm-unit.txt
+test -s /lib/systemd/system/gdm3.service
+cp /lib/systemd/system/gdm3.service /workspace/gnome-results/gdm-unit.txt
 useradd -m -s /bin/bash tester
 mkdir -p /tmp/runtime-tester
 chmod 700 /tmp/runtime-tester
