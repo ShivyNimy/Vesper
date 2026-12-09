@@ -15,29 +15,24 @@ fun show_text(text) {
     image = Image.Text(text, 0.8, 0.85, 0.96, 1, "Sans 12");
     message.SetImage(image); message.SetX(w / 2 - image.GetWidth() / 2);
 }
-# Cache small bar frames once, then ease toward real boot progress. No sleep,
-# full-screen redraw allocation, external process or artificial startup delay.
-for (i = 1; i <= 60; i++) frames[i] = bar.Scale(i * 4, 4);
-progress_target = 1;
-progress_current = 1;
+# Indeterminate activity, NOT an estimated completion percentage. Live boot
+# progress reports can stop near 20% before GDM takes over. Never wait for 100%.
+segment = bar.Scale(48, 4);
+fill.SetImage(segment);
+position = 0;
+direction = 1;
 fade = 0;
-fun progress_callback(duration, progress) {
-    progress_target = Math.Int(progress * 60);
-    if (progress_target < 1) progress_target = 1;
-    if (progress_target > 60) progress_target = 60;
-}
 fun refresh_callback() {
-    if (progress_current < progress_target) {
-        progress_current++;
-        fill.SetImage(frames[progress_current]);
-    }
+    position += direction * 3;
+    if (position >= 192) { position = 192; direction = -1; }
+    if (position <= 0) { position = 0; direction = 1; }
+    fill.SetX(w / 2 - 120 + position);
     if (fade < 1) {
         fade += 0.05;
         if (fade > 1) fade = 1;
         mark.SetOpacity(fade);
     }
 }
-fill.SetImage(frames[1]);
 Plymouth.SetRefreshFunction(refresh_callback);
 # Preserve disk-unlock and interactive boot prompts; never show password text.
 fun password_callback(prompt, bullets) {
@@ -48,7 +43,6 @@ fun password_callback(prompt, bullets) {
 fun question_callback(prompt, entry) { show_text(prompt + " " + entry); }
 fun normal_callback() { show_text(""); }
 fun message_callback(text) { show_text(text); }
-Plymouth.SetBootProgressFunction(progress_callback);
 Plymouth.SetDisplayPasswordFunction(password_callback);
 Plymouth.SetDisplayQuestionFunction(question_callback);
 Plymouth.SetDisplayNormalFunction(normal_callback);

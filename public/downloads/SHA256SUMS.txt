@@ -1,5 +1,5 @@
 c05cc146c9c59707812a7e9e313b5a7986c38fdbb6f9a03268481703669c637b  vesper-appearance-update.tar.gz
-a15205249b946e1278214d46dd6a29edb9a0db679557dfe34d8d4e31fd545714  vesper-os-1.0-builder-kit.tar.gz
+75d9b1ff30b57a0c5773c7edfb2e6e1b9a2dcf34539038ba0ecd7e97e9c0f340  vesper-os-1.0-builder-kit.tar.gz
 a38dc0fb9f67e187170aaf803608f37a61704c1821c9539ee9736fb3f4da09c5  install-vesper-desktop.sh
 94b1ebecc28ac9c26bf452833acba4fe0d3c7add53d01d58cf8fa046953aac0a  vesper-pkg
 197afeed885fcd9a985474edc0a76d55278709d1781fa65c08fcb5f410bcbe48  vesper-baremetal-0.1-x86.img

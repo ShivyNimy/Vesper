@@ -7,6 +7,8 @@ on:
       - 'os-builder/config/boot/**'
       - 'os-builder/config/sddm/**'
       - 'os-builder/config/plymouth/**'
+      - 'os-builder/config/live/**'
+      - 'tests/live-identity.test.py'
       - 'os-builder/config/apply-boot-branding.py'
       - 'os-builder/config/look-and-feel/**'
       - 'os-builder/config/os-release'
@@ -23,7 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test configuration changes and rollback individually
-        run: python3 tests/boot-branding.test.py
+        run: |
+          python3 tests/boot-branding.test.py
+          python3 tests/live-identity.test.py
       - name: Test Debian configuration and real SDDM greeter
         run: |
           set -o pipefail

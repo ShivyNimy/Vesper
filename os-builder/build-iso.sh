@@ -110,6 +110,8 @@ mkdir -p \
     "${CHROOT_INC}/usr/share/backgrounds/vesper" \
     "${CHROOT_INC}/usr/share/plymouth/themes/vesper"
 
+mkdir -p "${CHROOT_INC}/etc/live/config.conf.d"
+install -m 0644 "${SCRIPT_DIR}/config/live/10-vesper.conf" "${CHROOT_INC}/etc/live/config.conf.d/10-vesper.conf"
 install -m 0755 "${SCRIPT_DIR}/cli/vesper-install-file" "${CHROOT_INC}/usr/local/bin/vesper-install-file"
 cp "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/usr/share/applications/vesper-install-file.desktop"
 install -m 0755 "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/etc/skel/Desktop/vesper-install-file.desktop"

@@ -15,8 +15,8 @@ export const DOWNLOAD_METADATA = {
     filename: 'vesper-os-1.0-builder-kit.tar.gz',
     href: '/downloads/vesper-os-1.0-builder-kit.tar.gz',
     url: 'https://github.com/ShivyNimy/Vesper/raw/main/public/downloads/vesper-os-1.0-builder-kit.tar.gz',
-    bytes: 394061,
-    sha256: 'a15205249b946e1278214d46dd6a29edb9a0db679557dfe34d8d4e31fd545714',
+    bytes: 394283,
+    sha256: '75d9b1ff30b57a0c5773c7edfb2e6e1b9a2dcf34539038ba0ecd7e97e9c0f340',
   },
   bareMetalImg: {
     filename: 'vesper-baremetal-0.1-x86.img',

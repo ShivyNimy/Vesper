@@ -134,3 +134,27 @@ If it still loops, inspect `sudo journalctl -b -u gdm3 -u gdm --no-pager -n 80` 
 `sudo journalctl -b -k -p warning --no-pager -n 60`. A display loop cannot be diagnosed
 from the splash progress bar alone. Nested-container tests do not reproduce real
 GDM/PAM or hardware display restarts.
+
+## Live account label and splash indicator
+
+New images ship `/etc/live/config.conf.d/10-vesper.conf` with
+`LIVE_USER_FULLNAME="Vesper Live User"`. Debian live-config reads this before
+creating the temporary account; the login remains `vesper` and its live password
+is unchanged. Installed users keep the name/password selected during installation.
+This setting does not retroactively rename an existing user.
+
+On an already-running **live session only**, the account label can be corrected:
+
+```sh
+sudo usermod --comment 'Vesper Live User' vesper
+```
+
+GDM may cache the previous label until the next login-manager/session refresh.
+Do not restart GDM while you have unsaved work. A nonpersistent live session loses
+this change after reboot; use the new image for the permanent image-level fix.
+
+Plymouth now uses a small moving segment, not a percentage-completion bar. It runs
+until the normal display-manager handoff and never delays boot to fill a bar. Thus
+there is no claim of being stuck at 20%, nor a fabricated 100% completion. Password
+and boot-question prompts remain. This is an indicator/identity correction, NOT
+proof that display flicker or the GPU mode-switch black interval is eliminated.
