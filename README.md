@@ -345,3 +345,11 @@ runtime compatibility. Terminal-session aliases/functions, scripts outside PATH,
 other shells' built-ins, uninstalled software, subcommands and arbitrary argument
 combinations cannot all be enumerated. Use `vesper-commands --all` for the inventory
 in a terminal, or `--list` for guided examples. No Run button is provided.
+
+## Boot, login and identity overhaul
+
+See [Boot branding: stages, exact commands, backup and recovery](docs/BOOT-BRANDING.md).
+This covers BIOS Syslinux and EFI/installed GRUB, early Plymouth, Vesper SDDM login,
+and the initial Plasma look-and-feel. New live images now request a login rather
+than autologin. Compatibility codename remains Bookworm; displayed variant is Twilight.
+Full firmware-to-desktop and real authentication validation is separate from CI smoke tests.

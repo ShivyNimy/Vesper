@@ -32,20 +32,20 @@ Rectangle {
             Label { text: "Vesper OS"; color: "#f0f3ff"; font.pixelSize: 28; Layout.alignment: Qt.AlignHCenter }
             Label { text: "Your space. Welcome back."; color: "#a4afc5"; Layout.alignment: Qt.AlignHCenter }
             TextField {
-                id: user; Layout.fillWidth: true; placeholderText: "Username"
+                id: user; objectName: "username"; Layout.fillWidth: true; placeholderText: "Username"
                 text: userModel.lastUser; enabled: !root.pending
                 Accessible.name: "Username"; KeyNavigation.tab: password
                 onAccepted: password.forceActiveFocus()
             }
             TextField {
-                id: password; Layout.fillWidth: true; placeholderText: "Password"
+                id: password; objectName: "password"; Layout.fillWidth: true; placeholderText: "Password"
                 echoMode: TextInput.Password; enabled: !root.pending
                 Accessible.name: "Password"; KeyNavigation.tab: session
                 onAccepted: root.login()
                 Component.onCompleted: forceActiveFocus()
             }
             ComboBox {
-                id: session; Layout.fillWidth: true; model: sessionModel; textRole: "name"
+                id: session; objectName: "session"; Layout.fillWidth: true; model: sessionModel; textRole: "name"
                 currentIndex: sessionModel.lastIndex; enabled: !root.pending
                 Accessible.name: "Desktop session"
             }
@@ -54,7 +54,7 @@ Rectangle {
                 enabled: !root.pending && user.text.trim().length > 0 && session.currentIndex >= 0
                 onClicked: root.login()
             }
-            Label { id: error; color: "#ffacb9"; wrapMode: Text.WordWrap; Layout.fillWidth: true; visible: text.length > 0 }
+            Label { id: error; objectName: "error"; color: "#ffacb9"; wrapMode: Text.WordWrap; Layout.fillWidth: true; visible: text.length > 0 }
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 Button { text: "Restart"; visible: sddm.canReboot; enabled: !root.pending; onClicked: sddm.reboot() }

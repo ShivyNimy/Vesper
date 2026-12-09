@@ -3,7 +3,7 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y sddm qml-module-qtquick-controls2 qml-module-qtquick-layouts qml-module-qtquick-window2 libqt5svg5 xvfb xauth dbus-x11 xdotool imagemagick python3 plymouth plymouth-themes grub-common
+apt-get install -y sddm qml-module-qtquick-controls2 qml-module-qtquick-layouts qml-module-qtquick-window2 libqt5svg5 xvfb xauth dbus-x11 xdotool imagemagick python3 python3-pyqt5 python3-pyqt5.qtquick plymouth plymouth-themes grub-common
 mkdir -p /usr/share/vesper/boot-assets /usr/share/icons/hicolor/scalable/apps /usr/share/backgrounds/vesper /workspace/boot-results
 cp -R os-builder/config/{os-release,boot,plymouth,sddm,look-and-feel} /usr/share/vesper/boot-assets/
 cp os-builder/config/branding/vesper-logo.svg /usr/share/icons/hicolor/scalable/apps/
@@ -21,6 +21,7 @@ useradd -m tester
 chown -R tester:tester /workspace/boot-results
 runuser -u tester -- env QT_QUICK_BACKEND=software xvfb-run -a -s '-screen 0 1280x800x24' dbus-run-session -- bash <<'SESSION'
 set -euo pipefail
+python3 /workspace/os-builder/tests/greeter-interaction.py
 sddm-greeter --test-mode --theme /usr/share/sddm/themes/vesper > /workspace/boot-results/sddm.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT

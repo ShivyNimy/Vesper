@@ -11,6 +11,7 @@ on:
       - 'os-builder/config/look-and-feel/**'
       - 'os-builder/config/os-release'
       - 'os-builder/tests/boot-branding-runtime.sh'
+      - 'os-builder/tests/greeter-interaction.py'
       - 'tests/boot-branding.test.py'
       - '.github/workflows/test-boot-branding.yml'
 permissions:
