@@ -58,14 +58,42 @@ install_file() {
 }
 
 log "Installing Vesper Store & vesper-pkg CLI..."
-apt-get install -y zenity
+apt-get install -y zenity plasma-discover plasma-discover-backend-flatpak
 install_file "cli/vesper-install-file" "/usr/local/bin/vesper-install-file" 0755
 install_file "config/vesper-install-file.desktop" "/usr/share/applications/vesper-install-file.desktop" 0644
+install_file "vesper-commands/vesper-commands.py" "/usr/local/bin/vesper-commands" 0755
+install_file "vesper-commands/vesper-commands.desktop" "/usr/share/applications/vesper-commands.desktop" 0644
+install_file "cli/vesper-diagnostics" "/usr/local/bin/vesper-diagnostics" 0755
 install_file "cli/vesper-pkg" "/usr/local/bin/vesper-pkg" 0755
 install_file "vesper-store/vesper-store.py" "/usr/local/bin/vesper-store" 0755
 install_file "vesper-store/catalog.json" "/usr/share/vesper-store/catalog.json" 0644
 install_file "vesper-store/vesper-store.desktop" "/usr/share/applications/vesper-store.desktop" 0644
+mkdir -p /usr/share/vesper/branding
+install_file "config/branding/vesper-logo.svg" /usr/share/vesper/branding/vesper-logo.svg
+for widget in island dock clock; do
+    dest="/usr/share/vesper/plasma-widgets/org.vesper.${widget}"
+    mkdir -p "$dest/contents/ui"
+    install_file "config/plasma-widgets/org.vesper.${widget}/metadata.desktop" "$dest/metadata.desktop"
+    install_file "config/plasma-widgets/org.vesper.${widget}/contents/ui/main.qml" "$dest/contents/ui/main.qml"
+done
+mkdir -p /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui
+install_file "config/plasma-wallpapers/org.vesper.eclipse/metadata.desktop" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/metadata.desktop
+install_file "config/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml" /usr/share/vesper/plasma-wallpapers/org.vesper.eclipse/contents/ui/main.qml
+# Configuration schemas and pages are required for persistent native settings.
+for resource in \
+    plasma-widgets/org.vesper.dock/contents/config/main.xml \
+    plasma-widgets/org.vesper.dock/contents/config/config.qml \
+    plasma-widgets/org.vesper.dock/contents/ui/configAppearance.qml \
+    plasma-wallpapers/org.vesper.eclipse/contents/config/main.xml \
+    plasma-wallpapers/org.vesper.eclipse/contents/ui/config.qml; do
+    mkdir -p "/usr/share/vesper/$(dirname "$resource")"
+    install_file "config/$resource" "/usr/share/vesper/$resource"
+done
+mkdir -p /usr/share/vesper/plasma-theme/widgets
+install_file "config/plasma-theme/metadata.desktop" /usr/share/vesper/plasma-theme/metadata.desktop
+install_file "config/plasma-theme/widgets/panel-background.svg" /usr/share/vesper/plasma-theme/widgets/panel-background.svg
 install_file "config/plasma-vesper-layout.js" "/usr/share/vesper/plasma-vesper-layout.js" 0644
+install_file "config/vesper-performance.sh" "/usr/share/vesper/vesper-performance.sh" 0755
 install_file "config/vesper-macos-theme.sh" "/usr/share/vesper/vesper-macos-theme.sh" 0755
 install_file "config/setup-compat-layers.sh" "/usr/share/vesper/setup-compat-layers.sh" 0755
 
@@ -79,14 +107,14 @@ bash /usr/share/vesper/setup-chromium.sh
 log "Enabling Flatpak / Flathub..."
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
 
-if [[ "${VESPER_SKIP_LAYERS:-0}" != "1" ]]; then
+if [[ "${VESPER_SKIP_LAYERS:-1}" != "1" ]]; then
     log "Setting up Windows (Wine/Bottles) and Android (Waydroid) compatibility layers..."
     /usr/share/vesper/setup-compat-layers.sh all || true
 fi
 
 if [[ "${VESPER_SKIP_THEME:-0}" != "1" ]]; then
     log "Installing native Plasma appearance defaults..."
-    apt-get install -y qdbus qtchooser libqt5dbus5 plasma-workspace breeze breeze-icon-theme zenity
+    apt-get install -y qdbus qtchooser libqt5dbus5 plasma-workspace plasma-desktop qml-module-qtquick-controls2 kcalc plasma-systemmonitor breeze breeze-icon-theme zenity
     if [[ ! -s /usr/share/backgrounds/vesper/obsidian-bloom.jpg ]]; then
         curl -fSL "https://raw.githubusercontent.com/ShivyNimy/Vesper/main/public/wallpapers/obsidian-bloom.jpg" -o /usr/share/backgrounds/vesper/obsidian-bloom.jpg
     fi

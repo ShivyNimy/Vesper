@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"><kcfgfile name=""/><group name="General">
+<entry name="Image" type="String"><default>file:///usr/share/backgrounds/vesper/obsidian-bloom.jpg</default></entry>
+<entry name="ShowClock" type="Bool"><default>true</default></entry>
+<entry name="ShowStore" type="Bool"><default>true</default></entry>
+<entry name="ClockSize" type="Int"><default>94</default></entry>
+<entry name="ClockPosition" type="Double"><default>0.10</default></entry>
+<entry name="Use24Hour" type="Bool"><default>true</default></entry>
+<entry name="DimAmount" type="Double"><default>0</default></entry>
+</group></kcfg>

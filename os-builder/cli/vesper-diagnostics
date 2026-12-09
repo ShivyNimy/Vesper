@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Local-only performance report. No uploads, account data or full system logs."""
+import argparse
+from pathlib import Path
+import platform
+import shutil
+import subprocess
+
+
+def cpu_support(text):
+    lines = [line.partition(':')[2].split() for line in text.splitlines()
+             if line.split(':')[0].strip() in ('flags', 'Features')]
+    return bool(lines) and all('sse4_1' in flags for flags in lines)
+
+
+def run(label, command):
+    print('\n' + label, flush=True)
+    if not shutil.which(command[0]):
+        print('Tool not installed: ' + command[0]); return
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=12)
+        print((result.stdout or result.stderr).strip()[:12000] or f'Exit {result.returncode}')
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(str(error))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--graphics', action='store_true', help='Also probe graphics (may briefly initialize the GPU).')
+    args = parser.parse_args()
+    print('Vesper local performance report — review before sharing')
+    print('Architecture:', platform.machine(), '| Kernel:', platform.release())
+    cpu = Path('/proc/cpuinfo').read_text()
+    model = next((line.split(':', 1)[1].strip() for line in cpu.splitlines() if line.startswith('model name')), 'Unknown')
+    print('CPU:', model)
+    print('Sober CPU preflight:', 'SSE4.1 present' if cpu_support(cpu) else 'SSE4.1 not detected — Sober x86-64 minimum not met')
+    print('This is NOT a gameplay compatibility test. Sober also needs supported graphics and kernel; Windows Roblox through Wine is unsupported.')
+    run('Memory (MiB)', ['free', '-m'])
+    run('Compressed swap', ['zramctl'])
+    run('Swap capacity/priority (paths omitted)', ['swapon', '--show', '--output', 'TYPE,SIZE,USED,PRIO'])
+    run('Storage: ROTA=1 usually means rotating HDD (virtual disks may differ)', ['lsblk', '-d', '-o', 'NAME,ROTA,SIZE,TRAN'])
+    run('Virtualization', ['systemd-detect-virt'])
+    run('Largest processes (names only; no command arguments)', ['ps', '-eo', 'comm,rss,%cpu', '--sort=-rss'])
+    run('Memory / I/O samples: si/so=swap, wa=I/O wait', ['vmstat', '1', '3'])
+    if args.graphics:
+        run('Graphics capabilities — Vulkan alone does not establish Sober compatibility', ['vulkaninfo', '--summary'])
+    print('\nNo data was uploaded. On a 4 GB PC, close Chromium/heavy apps before gaming. Avoid Android containers and a VM running concurrently.')
+
+
+if __name__ == '__main__':
+    main()

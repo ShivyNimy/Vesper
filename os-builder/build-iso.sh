@@ -114,15 +114,22 @@ install -m 0755 "${SCRIPT_DIR}/cli/vesper-install-file" "${CHROOT_INC}/usr/local
 cp "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/usr/share/applications/vesper-install-file.desktop"
 install -m 0755 "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/etc/skel/Desktop/vesper-install-file.desktop"
 cp "${SCRIPT_DIR}/config/setup-chromium.sh" "${CHROOT_INC}/usr/share/vesper/setup-chromium.sh"
+install -m 0755 "${SCRIPT_DIR}/vesper-commands/vesper-commands.py" "${CHROOT_INC}/usr/local/bin/vesper-commands"
+install -m 0644 "${SCRIPT_DIR}/vesper-commands/vesper-commands.desktop" "${CHROOT_INC}/usr/share/applications/vesper-commands.desktop"
 cp "${SCRIPT_DIR}/config/os-release" "${CHROOT_INC}/etc/os-release"
 cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
 cp "${SCRIPT_DIR}/vesper-store/catalog.json" "${CHROOT_INC}/usr/share/vesper-store/catalog.json"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/usr/share/applications/vesper-store.desktop"
+cp -R "${SCRIPT_DIR}/config/plasma-wallpapers" "${CHROOT_INC}/usr/share/vesper/"
+cp -R "${SCRIPT_DIR}/config/plasma-widgets" "${CHROOT_INC}/usr/share/vesper/"
+cp -R "${SCRIPT_DIR}/config/plasma-theme" "${CHROOT_INC}/usr/share/vesper/"
 cp "${SCRIPT_DIR}/config/plasma-vesper-layout.js" "${CHROOT_INC}/usr/share/vesper/plasma-vesper-layout.js"
 cp "${SCRIPT_DIR}/config/vesper-macos-theme.sh" "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh"
 cp "${SCRIPT_DIR}/config/setup-compat-layers.sh" "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.plymouth" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
+cp "${SCRIPT_DIR}/config/plymouth/"*.png "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
+cp -R "${SCRIPT_DIR}/config/branding" "${CHROOT_INC}/usr/share/vesper/"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.script" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
 
 # Calamares blank-PC graphical installer branding + Live Desktop shortcut
@@ -163,6 +170,14 @@ if [[ "$ARCH" == "amd64" ]]; then
     done
 fi
 
+install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/bin/vesper-diagnostics"
+
+# Compressed RAM swap: 25% logical capacity, allocated only as used; HDD swap
+# remains available at its existing priority. Do not repartition user disks.
+mkdir -p "${CHROOT_INC}/etc/default"
+printf 'ALGO=lz4\nPERCENT=25\nPRIORITY=100\n' > "${CHROOT_INC}/etc/default/zramswap"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
+
 # Live chroot hook: Plymouth splash, Flathub, services, default desktop theme
 mkdir -p config/hooks/live
 cat > config/hooks/live/0100-vesper-setup.hook.chroot <<'HOOK'
@@ -170,7 +185,7 @@ cat > config/hooks/live/0100-vesper-setup.hook.chroot <<'HOOK'
 set -euo pipefail
 
 if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme vesper || true
+    plymouth-set-default-theme -R vesper
 fi
 
 if command -v flatpak >/dev/null 2>&1; then
@@ -191,6 +206,7 @@ SDDM
 systemctl enable NetworkManager || true
 systemctl enable bluetooth || true
 systemctl enable sddm || true
+systemctl enable zramswap.service
 
 /usr/share/vesper/vesper-macos-theme.sh --install-system
 HOOK

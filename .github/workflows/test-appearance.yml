@@ -6,6 +6,9 @@ on:
     paths:
       - 'os-builder/config/vesper-macos-theme.sh'
       - 'os-builder/config/plasma-vesper-layout.js'
+      - 'os-builder/config/plasma-widgets/**'
+      - 'os-builder/config/plasma-theme/**'
+      - 'os-builder/config/plasma-wallpapers/**'
       - 'os-builder/tests/native-appearance.sh'
       - '.github/workflows/test-appearance.yml'
 permissions:
@@ -25,13 +28,32 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          paths = [Path('appearance-test.log'), Path('appearance-results/state/appearance.log')]
+          paths = [Path('appearance-test.log'), Path('appearance-results/state/appearance.log'), Path('appearance-results/plasma.log'), Path('appearance-results/kwin.log')]
           for p in paths:
               if p.exists():
-                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-12:])
+                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-28:])
                   text = text.replace('%','%25').replace('\n','%0A').replace('\r','%0D')
                   print(f'::notice title={p.name}::{text}')
+          p = Path('appearance-results/plasma.log')
+          if p.exists():
+              lines = [line for line in p.read_text(errors='replace').splitlines() if 'vesper' in line.lower()]
+              text = '\n'.join(lines[-16:]).replace('%','%25').replace('\n','%0A').replace('\r','%0D')
+              print('::notice title=Vesper QML diagnostics::' + text)
           PY
+      - name: Attach a compact visual preview to check annotations
+        if: always()
+        run: |
+          if [ -f appearance-results/desktop.png ]; then
+            sudo apt-get install -y imagemagick >/dev/null
+            convert appearance-results/desktop.png -resize 840x525 -quality 55 /tmp/appearance.jpg
+            python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          data = base64.b64encode(Path('/tmp/appearance.jpg').read_bytes()).decode()
+          for i in range(0, len(data), 3500):
+              print(f'::notice title=Appearance JPEG chunk {i//3500:03d}::' + data[i:i+3500])
+          PY
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -185,3 +185,163 @@ This replaces panels and wallpaper after confirmation; user files/apps are uncha
 Settings are backed up to `~/.local/state/vesper/backup-*`; diagnostic output is in
 `~/.local/state/vesper/appearance.log`. The first-login marker is written only after
 Plasma confirms success. Later logins preserve the user's customizations.
+
+### Native preview-style desktop (appearance v3)
+
+The appearance updater now installs native Plasma/QML components rather than
+relying on stock panel widgets: a three-pill top island, Eclipse wallpaper with
+centered live clock and Store button, and a rounded dock using Plasma's real task
+model. Dock hover magnification uses short eased transitions and respects Plasma's
+zero-animation setting. Running windows can be activated/minimized from the dock.
+The grid button opens KRunner; top actions open real system settings/lock/Downloads.
+Desktop shortcuts are hidden through Folder View filtering, not deleted.
+
+This is no longer only a wallpaper swap. It still isn't the React shell: native
+application windows and some icons differ; widget dragging/preview-only workspaces
+are not reproduced. No fixed frame rate is promised. For VirtualBox use VMSVGA,
+128 MB video memory, and try 3D acceleration with Guest Additions matching the host.
+If 3D causes artifacts, turn it off; turn down animation speed/disable blur as needed.
+
+Use the updated appearance-only archive and log out/in. Appearance v3 has a new
+per-user success marker, so v2 users receive it once without resetting their later
+customizations. Diagnostics and backups remain in `~/.local/state/vesper`.
+
+### Software catalog and crash troubleshooting
+
+Vesper Store's **All Linux Apps** button opens KDE Discover with Debian's native
+package catalog and Flathub. Vesper does not use Kali rolling repositories: mixing
+those with Debian 12 is unsupported and can break upgrades. Optional applications
+remain user-selected, not preinstalled. Catalog availability does not imply every
+application works on every GPU or virtual machine.
+
+Roblox Player's Windows installer is not a supported Wine route. Recognizable
+Roblox `.exe`/`.msi` filenames are rejected with guidance instead of launching a
+known unsupported route (renamed installers cannot be reliably identified).
+Changing Wine's reported Windows version is not a compatibility fix. Experimental
+[Sober](https://sober.vinegarhq.org/) is a separate third-party Linux option;
+startup testing is not proof of gameplay or VirtualBox compatibility. It is not
+preinstalled and is not advertised as a supported native Roblox release.
+
+For a crashing Flatpak, run `flatpak run APP_ID` in Terminal and save the output.
+Also collect `uname -a`, `flatpak --version`, and `vulkaninfo --summary` (if installed).
+Include the app name, install source, and whether this is VirtualBox or physical
+hardware. Do not post account tokens or unrelated personal logs. These fixes do
+not constitute a claim that all third-party crashes have been resolved.
+
+### Personalize the native desktop
+
+- Right-click the Vesper dock and choose its **Configure** action → **Style & Motion**.
+  Adjust hover magnification (0–35%), transition duration (80–400 ms), glass opacity,
+  corner radius, and the active-window accent. Reduced motion disables dock zoom
+  and transitions; Plasma's global disabled-animation setting also takes precedence.
+- Right-click the desktop → **Configure Desktop and Wallpaper** → **Vesper Eclipse**.
+  Use a local image URL, dim the wallpaper, change clock size/position and 12/24-hour
+  format, or hide the clock and Store shortcut independently. Press **Apply** to save.
+- These are native Plasma settings, independent of the browser preview. Settings
+  persist in your Plasma profile; a nonpersistent live USB still loses changes at reboot.
+
+The dock uses eased press feedback and animated running-window indicators without
+continuous decorative animation or added blur passes. This aims to keep idle GPU
+work low; it is not a measured frame-rate or VirtualBox performance guarantee.
+
+### 4 GB RAM / mechanical HDD profile
+
+The full ISO retains the same Plasma top pills, Eclipse clock and floating dock.
+On first appearance setup, computers reporting at most ~4.3 GiB RAM automatically
+receive a low-memory profile: disable expensive KWin blur/background contrast and
+wobbly/magic-lamp effects, disable Baloo file indexing, and start an empty session
+instead of reopening previous applications. Compositing and dock hover animations
+remain enabled. Clocks refresh every 10 seconds (minute changes can lag by 10s).
+
+New full ISOs enable `zram-tools`: LZ4 compressed swap with logical capacity of
+25% of RAM (~1 GB on a 4 GB PC), priority 100. It consumes RAM only as used and
+trades some CPU for less HDD swapping; it does not create additional physical RAM.
+Existing disk swap is not deleted and disks are not repartitioned. No security
+updates, networking or audio services are disabled. The existing-desktop installer
+now leaves optional Windows/Android compatibility setup off unless explicitly
+requested with `VESPER_SKIP_LAYERS=0`; it does not remove existing runtimes.
+
+Manual desktop profile (normal user, no sudo):
+
+```sh
+/usr/share/vesper/vesper-performance.sh low
+/usr/share/vesper/vesper-performance.sh restore
+```
+
+Restore copies the three saved config files back, including their original settings;
+it can overwrite later changes to those same files. Log out/in after either action.
+The appearance updater includes the desktop profile but does **not** install zram.
+For the full ISO check compressed swap after boot with `zramctl` and `swapon --show`.
+To disable its zram service: `sudo systemctl disable --now zramswap.service` (close
+heavy apps first). Re-enable with `sudo systemctl enable --now zramswap.service`.
+
+4 GB is a limited budget: use a few Chromium tabs, avoid running Android containers
+or large games alongside it, and prefer native Debian applications when available.
+On a 4 GB host, test on physical hardware rather than allocating most of its RAM
+to VirtualBox. Disk installation is normally more responsive than a live USB.
+No measured idle RAM, frame-rate or application compatibility claim is made yet.
+
+### Vesper shell and boot branding
+
+The native launcher, top-left desktop mark, Store desktop entry and OS identity
+icon use the project's split-prism V logo. The full ISO's Plymouth splash uses
+that same logo with a progress-driven reveal and small progress bar, not a video
+or looping particle animation. Disk-unlock/password and other boot prompts retain
+their callbacks; actual encrypted boot behavior still needs VM/hardware validation.
+The initramfs is regenerated when selecting the theme. The appearance updater
+changes desktop branding only, not Plymouth or the bootloader.
+
+Firmware/vendor logos before the OS starts are outside Vesper's control. Third-party
+application icons, KDE/Debian attribution, licenses and diagnostic identifiers are
+retained: Vesper branding does not imply Vesper authored those components.
+
+### HDD performance follow-up and Roblox diagnosis
+
+The low-memory profile additionally switches Dolphin to shared view settings with
+file previews off (re-enable them using Dolphin's preview toggle when needed).
+Both its settings and the global view file are backed up/restorable. If you already
+applied the earlier low profile, run `vesper-performance.sh low` again to opt into
+these additions. Existing per-folder view files are not deleted. Wallpaper images
+are decoded near screen resolution rather than keeping full-resolution photos in
+memory. This reduces unnecessary work; no measured speedup is claimed.
+
+Run `vesper-diagnostics --graphics` in Terminal on the affected PC. It prints a
+local report of memory, swap/zram, disk rotation, CPU instruction support, processes
+(names only), I/O wait, virtualization and Vulkan capabilities. It does not upload
+anything or change settings. Review the output before sharing. A CPU check passing
+is not proof Sober will run: graphics, runtime and application restrictions still
+apply. The Windows Roblox player's Wine compatibility problem cannot be fixed by
+swap tuning or changing an OS version label.
+
+Native CI now saves a resource snapshot alongside its screenshot. Hosted CI uses
+shared runner resources; those numbers are not an idle-RAM benchmark for a 4 GB PC.
+
+### Vesper Commands
+
+Open **Vesper Commands** from application search to browse 17 useful commands for
+diagnostics, desktop profiles, app installation, Sober and system updates. The guide
+works offline, supports search and selectable command text, and has a Copy button
+on every entry. Paste into Terminal, review, then press Enter yourself. The guide
+never executes commands or requests administrator privileges. Notes identify commands
+that install software or change settings. This is a curated guide, not a list of
+every Linux command. `vesper-commands --list` prints the guide without GTK.
+
+Included in the full ISO and existing-desktop installer; not in the appearance-only
+update. Catalog/search checks pass; GUI clipboard behavior still needs desktop testing.
+
+#### Installed command inventory
+
+Vesper Commands now defaults to a live inventory of executable files in the app's
+`PATH`, with separate Bash built-ins and guided-example views. Refresh after
+installing tools; restart the app if your session's PATH changes. Entries include
+resolved search locations and copyable command names plus local `man` / Bash `help`
+guidance. Missing manuals are possible. Inventory scanning never launches discovered
+programs, sources user shell startup files or uploads data. A fixed clean Bash
+process lists its built-ins only. Names are shell-quoted before copying.
+
+Scanning runs off the UI thread and results are paged in groups of 40 to avoid
+creating thousands of widgets on a 4 GB machine. Executable presence does not prove
+runtime compatibility. Terminal-session aliases/functions, scripts outside PATH,
+other shells' built-ins, uninstalled software, subcommands and arbitrary argument
+combinations cannot all be enumerated. Use `vesper-commands --all` for the inventory
+in a terminal, or `--list` for guided examples. No Run button is provided.

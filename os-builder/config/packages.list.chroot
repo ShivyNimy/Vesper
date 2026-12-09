@@ -27,6 +27,9 @@ wireplumber
 xorg
 xwayland
 plasma-desktop
+qml-module-qtquick-controls2
+kcalc
+plasma-systemmonitor
 qdbus
 qtchooser
 libqt5dbus5
@@ -60,6 +63,7 @@ fonts-noto-color-emoji
 
 # Native Linux, Flatpak, AppImage & Universal App Packaging
 flatpak
+plasma-discover
 plasma-discover-backend-flatpak
 fuse3
 libfuse2
@@ -117,3 +121,6 @@ nano
 vim
 openssh-client
 ufw
+
+# Compressed RAM swap reduces pressure on mechanical disks
+zram-tools

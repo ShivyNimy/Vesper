@@ -15,6 +15,12 @@ with tempfile.TemporaryDirectory() as folder:
             assert command[-1] == str(path)
         else:
             assert command is None
+    for name in ['RobloxPlayerInstaller.exe', 'ROBLOX.msi']:
+        path = Path(folder) / name
+        path.touch()
+        try: installer.plan(path)
+        except ValueError as error: assert 'not supported through Wine' in str(error)
+        else: raise AssertionError('unsupported Roblox Wine route accepted')
     deb = Path(folder)/'app.deb'
     deb.touch()
     with patch.object(installer.subprocess, 'check_output', side_effect=['amd64\n','amd64\n']):
