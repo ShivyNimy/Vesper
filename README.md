@@ -328,3 +328,20 @@ every Linux command. `vesper-commands --list` prints the guide without GTK.
 
 Included in the full ISO and existing-desktop installer; not in the appearance-only
 update. Catalog/search checks pass; GUI clipboard behavior still needs desktop testing.
+
+#### Installed command inventory
+
+Vesper Commands now defaults to a live inventory of executable files in the app's
+`PATH`, with separate Bash built-ins and guided-example views. Refresh after
+installing tools; restart the app if your session's PATH changes. Entries include
+resolved search locations and copyable command names plus local `man` / Bash `help`
+guidance. Missing manuals are possible. Inventory scanning never launches discovered
+programs, sources user shell startup files or uploads data. A fixed clean Bash
+process lists its built-ins only. Names are shell-quoted before copying.
+
+Scanning runs off the UI thread and results are paged in groups of 40 to avoid
+creating thousands of widgets on a 4 GB machine. Executable presence does not prove
+runtime compatibility. Terminal-session aliases/functions, scripts outside PATH,
+other shells' built-ins, uninstalled software, subcommands and arbitrary argument
+combinations cannot all be enumerated. Use `vesper-commands --all` for the inventory
+in a terminal, or `--list` for guided examples. No Run button is provided.
