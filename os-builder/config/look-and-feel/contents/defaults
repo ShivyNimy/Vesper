@@ -1,0 +1,13 @@
+[kdeglobals][General]
+ColorScheme=BreezeDark
+[kdeglobals][KDE]
+widgetStyle=Breeze
+[kdeglobals][Icons]
+Theme=breeze-dark
+[plasmarc][Theme]
+name=vesper-glass
+[Wallpaper]
+Image=org.vesper.eclipse
+[ksplashrc][KSplash]
+Theme=org.vesper.desktop
+Engine=KSplashQML

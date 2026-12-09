@@ -1,0 +1,49 @@
+name: Boot branding stages
+on:
+  workflow_dispatch:
+  push:
+    branches: ['arena/53bebf1f-vesper']
+    paths:
+      - 'os-builder/config/boot/**'
+      - 'os-builder/config/sddm/**'
+      - 'os-builder/config/plymouth/**'
+      - 'os-builder/config/apply-boot-branding.py'
+      - 'os-builder/config/look-and-feel/**'
+      - 'os-builder/config/os-release'
+      - 'os-builder/tests/boot-branding-runtime.sh'
+      - 'os-builder/tests/greeter-interaction.py'
+      - 'tests/boot-branding.test.py'
+      - '.github/workflows/test-boot-branding.yml'
+permissions:
+  contents: read
+jobs:
+  boot-branding:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test configuration changes and rollback individually
+        run: python3 tests/boot-branding.test.py
+      - name: Test Debian configuration and real SDDM greeter
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/workspace" -w /workspace debian:bookworm bash os-builder/tests/boot-branding-runtime.sh 2>&1 | tee boot-runtime.log
+      - name: Report diagnostics
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for file in ['boot-runtime.log', 'boot-results/sddm.log']:
+              p = Path(file)
+              if p.exists():
+                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-18:])
+                  print('::notice title=Boot branding::' + text.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: boot-branding-evidence
+          path: |
+            boot-results/
+            boot-runtime.log
+          retention-days: 7

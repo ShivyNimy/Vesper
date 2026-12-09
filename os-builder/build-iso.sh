@@ -64,7 +64,7 @@ lb config \
     --apt-indices false \
     --cache-packages false \
     --compression gzip \
-    --bootappend-live "boot=live components quiet splash locales=en_US.UTF-8 username=vesper hostname=vesper-pc"
+    --bootappend-live "boot=live components live-config.noautologin quiet splash locales=en_US.UTF-8 username=vesper hostname=vesper-pc"
 
 log "Injecting verified Debian 12 (bookworm) package manifest..."
 mkdir -p config/package-lists
@@ -116,16 +116,17 @@ install -m 0755 "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC
 cp "${SCRIPT_DIR}/config/setup-chromium.sh" "${CHROOT_INC}/usr/share/vesper/setup-chromium.sh"
 install -m 0755 "${SCRIPT_DIR}/vesper-commands/vesper-commands.py" "${CHROOT_INC}/usr/local/bin/vesper-commands"
 install -m 0644 "${SCRIPT_DIR}/vesper-commands/vesper-commands.desktop" "${CHROOT_INC}/usr/share/applications/vesper-commands.desktop"
-cp "${SCRIPT_DIR}/config/os-release" "${CHROOT_INC}/etc/os-release"
+# Apply identity after packages are installed, with diversions and backups.
+mkdir -p "${CHROOT_INC}/usr/share/vesper/boot-assets"
+for asset in os-release boot plymouth; do
+    cp -R "${SCRIPT_DIR}/config/$asset" "${CHROOT_INC}/usr/share/vesper/boot-assets/"
+done
+install -m 0755 "${SCRIPT_DIR}/config/apply-boot-branding.py" "${CHROOT_INC}/usr/share/vesper/apply-boot-branding.py"
 cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
 cp "${SCRIPT_DIR}/vesper-store/catalog.json" "${CHROOT_INC}/usr/share/vesper-store/catalog.json"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/usr/share/applications/vesper-store.desktop"
-cp -R "${SCRIPT_DIR}/config/plasma-wallpapers" "${CHROOT_INC}/usr/share/vesper/"
-cp -R "${SCRIPT_DIR}/config/plasma-widgets" "${CHROOT_INC}/usr/share/vesper/"
-cp -R "${SCRIPT_DIR}/config/plasma-theme" "${CHROOT_INC}/usr/share/vesper/"
-cp "${SCRIPT_DIR}/config/plasma-vesper-layout.js" "${CHROOT_INC}/usr/share/vesper/plasma-vesper-layout.js"
-cp "${SCRIPT_DIR}/config/vesper-macos-theme.sh" "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh"
+install -m 0755 "${SCRIPT_DIR}/config/setup-gnome.sh" "${CHROOT_INC}/usr/share/vesper/setup-gnome.sh"
 cp "${SCRIPT_DIR}/config/setup-compat-layers.sh" "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.plymouth" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
 cp "${SCRIPT_DIR}/config/plymouth/"*.png "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
@@ -133,6 +134,8 @@ cp -R "${SCRIPT_DIR}/config/branding" "${CHROOT_INC}/usr/share/vesper/"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.script" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
 
 # Calamares blank-PC graphical installer branding + Live Desktop shortcut
+mkdir -p "${CHROOT_INC}/etc/calamares/modules"
+cp "${SCRIPT_DIR}/config/calamares/modules/"*.conf "${CHROOT_INC}/etc/calamares/modules/"
 cp "${SCRIPT_DIR}/config/calamares/settings.conf" "${CHROOT_INC}/etc/calamares/settings.conf"
 cp "${SCRIPT_DIR}/config/calamares/branding/vesper/branding.desc" "${CHROOT_INC}/etc/calamares/branding/vesper/branding.desc"
 cp "${SCRIPT_DIR}/config/calamares/install-vesper.desktop" "${CHROOT_INC}/usr/share/applications/install-vesper.desktop"
@@ -142,7 +145,6 @@ cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/etc/skel/Des
 chmod +x \
     "${CHROOT_INC}/usr/local/bin/vesper-pkg" \
     "${CHROOT_INC}/usr/local/bin/vesper-store" \
-    "${CHROOT_INC}/usr/share/vesper/vesper-macos-theme.sh" \
     "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh" \
     "${CHROOT_INC}/etc/skel/Desktop/install-vesper.desktop" \
     "${CHROOT_INC}/etc/skel/Desktop/vesper-store.desktop"
@@ -159,7 +161,18 @@ done
 # live-build template set. An empty directory overrides Debian's templates
 # and causes binary_grub_cfg to fail with "cannot stat .../*".
 mkdir -p config/includes.binary/boot/grub
-cp "${SCRIPT_DIR}/config/grub/grub.cfg" config/includes.binary/boot/grub/grub.cfg
+mkdir -p config/includes.binary/boot/grub/vesper
+cp "${SCRIPT_DIR}/config/grub/grub.cfg" config/includes.binary/boot/grub/vesper/live.cfg
+cp "${SCRIPT_DIR}/config/boot/"{grub-theme.txt,vesper-logo.png,syslinux-splash.png} config/includes.binary/boot/grub/vesper/
+# Keep the patcher outside the ISO; binary hooks execute after generated boot menus.
+cp "${SCRIPT_DIR}/config/boot/brand-live-media.py" config/brand-live-media.py
+mkdir -p config/hooks/live
+cat > config/hooks/live/0999-vesper-branding.hook.binary <<'BINARY'
+#!/bin/sh
+set -eu
+python3 config/brand-live-media.py binary
+BINARY
+chmod +x config/hooks/live/0999-vesper-branding.hook.binary
 if [[ "$ARCH" == "amd64" ]]; then
     for kpath in "${REPO_ROOT}/vesper-kernel/out/vesper-kernel.elf" "${REPO_ROOT}/public/downloads/vesper-kernel.elf"; do
         if [[ -f "$kpath" ]]; then
@@ -176,7 +189,7 @@ install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/
 # remains available at its existing priority. Do not repartition user disks.
 mkdir -p "${CHROOT_INC}/etc/default"
 printf 'ALGO=lz4\nPERCENT=25\nPRIORITY=100\n' > "${CHROOT_INC}/etc/default/zramswap"
-install -m 0755 "${SCRIPT_DIR}/config/vesper-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-gnome-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
 
 # Live chroot hook: Plymouth splash, Flathub, services, default desktop theme
 mkdir -p config/hooks/live
@@ -184,9 +197,7 @@ cat > config/hooks/live/0100-vesper-setup.hook.chroot <<'HOOK'
 #!/usr/bin/env bash
 set -euo pipefail
 
-if command -v plymouth-set-default-theme >/dev/null 2>&1; then
-    plymouth-set-default-theme -R vesper
-fi
+# Theme and initramfs rebuilt below, after all assets have been installed.
 
 if command -v flatpak >/dev/null 2>&1; then
     flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo || true
@@ -195,20 +206,18 @@ fi
 # Install the real browser, not a custom webview. Fail visibly if installation fails.
 bash /usr/share/vesper/setup-chromium.sh
 
-# Configure SDDM autologin for live user `vesper` on Plasma Wayland
-mkdir -p /etc/sddm.conf.d
-cat > /etc/sddm.conf.d/vesper-live.conf <<'SDDM'
-[Autologin]
-User=vesper
-Session=plasmawayland
-SDDM
+# Live-config's normal login is enabled by live-config.noautologin on the
+# kernel command line. Do not inject an SDDM autologin file.
 
 systemctl enable NetworkManager || true
 systemctl enable bluetooth || true
-systemctl enable sddm || true
+systemctl enable gdm3
+ln -sf /lib/systemd/system/gdm3.service /etc/systemd/system/display-manager.service
+printf "/usr/sbin/gdm3\n" > /etc/X11/default-display-manager
 systemctl enable zramswap.service
 
-/usr/share/vesper/vesper-macos-theme.sh --install-system
+/usr/share/vesper/setup-gnome.sh
+python3 /usr/share/vesper/apply-boot-branding.py --apply --desktop gnome --refresh
 HOOK
 chmod +x config/hooks/live/0100-vesper-setup.hook.chroot
 
