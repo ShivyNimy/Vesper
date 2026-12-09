@@ -114,6 +114,8 @@ install -m 0755 "${SCRIPT_DIR}/cli/vesper-install-file" "${CHROOT_INC}/usr/local
 cp "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/usr/share/applications/vesper-install-file.desktop"
 install -m 0755 "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/etc/skel/Desktop/vesper-install-file.desktop"
 cp "${SCRIPT_DIR}/config/setup-chromium.sh" "${CHROOT_INC}/usr/share/vesper/setup-chromium.sh"
+install -m 0755 "${SCRIPT_DIR}/vesper-commands/vesper-commands.py" "${CHROOT_INC}/usr/local/bin/vesper-commands"
+install -m 0644 "${SCRIPT_DIR}/vesper-commands/vesper-commands.desktop" "${CHROOT_INC}/usr/share/applications/vesper-commands.desktop"
 cp "${SCRIPT_DIR}/config/os-release" "${CHROOT_INC}/etc/os-release"
 cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"

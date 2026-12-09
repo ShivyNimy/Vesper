@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Vesper Commands
+Comment=Search and copy useful terminal commands with explanations
+Exec=/usr/local/bin/vesper-commands
+Icon=vesper-logo
+Terminal=false
+Type=Application
+Categories=Utility;Documentation;
+Keywords=terminal;commands;help;diagnostics;sober;performance;
+StartupNotify=true

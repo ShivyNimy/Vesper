@@ -315,3 +315,16 @@ swap tuning or changing an OS version label.
 
 Native CI now saves a resource snapshot alongside its screenshot. Hosted CI uses
 shared runner resources; those numbers are not an idle-RAM benchmark for a 4 GB PC.
+
+### Vesper Commands
+
+Open **Vesper Commands** from application search to browse 17 useful commands for
+diagnostics, desktop profiles, app installation, Sober and system updates. The guide
+works offline, supports search and selectable command text, and has a Copy button
+on every entry. Paste into Terminal, review, then press Enter yourself. The guide
+never executes commands or requests administrator privileges. Notes identify commands
+that install software or change settings. This is a curated guide, not a list of
+every Linux command. `vesper-commands --list` prints the guide without GTK.
+
+Included in the full ISO and existing-desktop installer; not in the appearance-only
+update. Catalog/search checks pass; GUI clipboard behavior still needs desktop testing.
