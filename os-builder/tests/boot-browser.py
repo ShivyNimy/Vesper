@@ -55,10 +55,12 @@ try:
     desktop = False
     selected_boot = False
     login_attempted = False
+    last_boot_text = ''
     for attempt in range(24):
         time.sleep(20)
         assert proc.poll() is None, 'QEMU exited before the desktop appeared'
         text = screenshot('boot')
+        last_boot_text = text
         print(f'Boot sample {attempt}: {text[:500]!r}', flush=True)
         if not selected_boot and ('Press ENTER to boot' in text or 'Boot menu' in text):
             hmp('sendkey ret')
@@ -67,18 +69,21 @@ try:
         if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
             desktop = True
             break
-        if not login_attempted and any(name in text for name in
-                                       ('Vesper Live User', 'Debian Live user', 'Password')):
+        if not login_attempted and any(name in text.lower() for name in
+                                       ('vesper live user', 'debian live user', 'password')):
             # GDM is intentionally not autologged-in. This is a disposable test VM;
             # enter the standard live-session password only when its greeter is visible.
-            if 'Password' not in text:
+            if 'password' not in text.lower():
                 hmp('sendkey ret')
                 time.sleep(1)
             type_command('live')
             login_attempted = True
             print('GDM greeter detected; submitted the disposable live-session login.', flush=True)
             continue
-    assert desktop, 'Live desktop not detected within 8 minutes; inspect boot.ppm'
+    if not desktop:
+        safe_text = last_boot_text.replace('%', '%25').replace('\r', ' ').replace('\n', ' | ')[:700]
+        print('::error title=QEMU live-boot OCR::' + safe_text, flush=True)
+        raise AssertionError('Live desktop not detected within 8 minutes; inspect boot.ppm')
     hmp('sendkey ctrl-alt-t')
     time.sleep(10)
     type_command('chromium --no-first-run --new-window "data:text/html,<h1>VESPERBROWSEROK</h1>"')
