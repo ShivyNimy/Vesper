@@ -69,6 +69,16 @@ try:
         if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
             desktop = True
             break
+        if not login_attempted and 'not listed' in text.lower():
+            # GDM can hide the sole live account behind its manual-login prompt.
+            hmp('sendkey ret')
+            time.sleep(1)
+            type_command('vesper')
+            time.sleep(2)
+            type_command('live')
+            login_attempted = True
+            print('GDM manual-login prompt detected; submitted the disposable live-session credentials.', flush=True)
+            continue
         if not login_attempted and any(name in text.lower() for name in
                                        ('vesper live user', 'debian live user', 'password')):
             # GDM is intentionally not autologged-in. This is a disposable test VM;
