@@ -100,8 +100,12 @@ try:
         safe_text = last_boot_text.replace('%', '%25').replace('\r', ' ').replace('\n', ' | ')[:700]
         print('::error title=QEMU live-boot OCR::' + safe_text, flush=True)
         raise AssertionError('Live desktop not detected within 8 minutes; inspect boot.ppm')
-    hmp('sendkey ctrl-alt-t')
-    time.sleep(10)
+    # Ctrl+Alt+T is not bound to a terminal in this Debian GNOME profile.
+    # Use GNOME Shell's built-in Run a Command dialog instead.
+    hmp('sendkey alt-f2')
+    time.sleep(3)
+    type_command('gnome-terminal')
+    time.sleep(8)
     type_command('chromium --no-first-run --new-window "data:text/html,<h1>VESPERBROWSEROK</h1>"')
     for attempt in range(12):
         time.sleep(10)
