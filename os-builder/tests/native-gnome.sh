@@ -45,7 +45,11 @@ test "$(gsettings get org.gnome.nautilus.preferences show-image-thumbnails)" = "
 /usr/share/vesper/vesper-performance.sh restore
 test "$(gsettings get org.gnome.desktop.interface enable-animations)" = "$before"
 test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = "$search_before"
-# Auto mode is deliberately enabled on all Vesper hardware, not just 4 GiB hosts.
+# Auto mode applies to new accounts on every Vesper machine, not just 4 GiB hosts.
+# A user who explicitly restored their profile keeps that opt-out.
+/usr/share/vesper/vesper-performance.sh --auto
+test "$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/vesper/gnome-performance/applied")" = restore
+rm -rf "${XDG_STATE_HOME:-$HOME/.local/state}/vesper/gnome-performance"
 /usr/share/vesper/vesper-performance.sh --auto
 test "$(gsettings get org.gnome.desktop.interface enable-animations)" = false
 test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = true

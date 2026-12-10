@@ -15,14 +15,15 @@ pinned Vesper apps. No unsupported GNOME Shell resource patching is used. GDM us
 its standard tested login UI with Vesper logo and welcome message, not the old
 custom SDDM card. Third-party application/license branding remains.
 
-## 4 GB / HDD considerations
+## Responsiveness defaults
 
 GNOME is not promised to be lighter or faster than Plasma, and does not fix Roblox
 Wine compatibility. We select explicit packages instead of the full GNOME desktop
-task, add no blur/particle extensions, and retain compressed swap. The GNOME-specific
-low-memory profile disables animations, Files thumbnails and recursive Files search.
-Wallpaper and dock stay. It automatically applies once to a new user with <=~4.3 GiB
-RAM; `low` can apply it explicitly and `restore` restores just those three keys:
+task, add no blur/particle extensions, and retain compressed swap. The responsiveness
+profile disables animations, Files thumbnails, recursive Files search and external
+Overview search while keeping the wallpaper and dock. It applies once to every new
+user regardless of reported RAM. `low` reapplies it explicitly and `restore` restores
+the backed-up preferences:
 
 ```sh
 /usr/share/vesper/vesper-performance.sh low
@@ -173,7 +174,7 @@ Existing user extension preferences can override the system default; enable
 `vesper-connectivity@vesper` with GNOME Extensions if necessary. This extension
 is specific to GNOME 43; the nested desktop test is not a hardware connectivity test.
 
-### Additional low-memory search optimization
+### Overview search performance
 
 The automatic responsiveness profile also sets
 `org.gnome.desktop.search-providers disable-external` to true. GNOME Overview
