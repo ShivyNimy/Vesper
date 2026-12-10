@@ -54,6 +54,7 @@ try:
     # Wait for the live desktop, not just successful QEMU process creation.
     desktop = False
     selected_boot = False
+    login_attempted = False
     for attempt in range(24):
         time.sleep(20)
         assert proc.poll() is None, 'QEMU exited before the desktop appeared'
@@ -66,6 +67,17 @@ try:
         if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
             desktop = True
             break
+        if not login_attempted and any(name in text for name in
+                                       ('Vesper Live User', 'Debian Live user', 'Password')):
+            # GDM is intentionally not autologged-in. This is a disposable test VM;
+            # enter the standard live-session password only when its greeter is visible.
+            if 'Password' not in text:
+                hmp('sendkey ret')
+                time.sleep(1)
+            type_command('live')
+            login_attempted = True
+            print('GDM greeter detected; submitted the disposable live-session login.', flush=True)
+            continue
     assert desktop, 'Live desktop not detected within 8 minutes; inspect boot.ppm'
     hmp('sendkey ctrl-alt-t')
     time.sleep(10)
