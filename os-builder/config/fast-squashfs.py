@@ -44,8 +44,11 @@ def main():
         patch(args.script)
         return
     candidates = [
-        Path('/usr/lib/live/scripts/build/binary_rootfs'),
+        # Debian live-build's Makefile copies scripts/* directly to /usr/lib/live,
+        # so scripts/build/binary_rootfs becomes /usr/lib/live/build/binary_rootfs.
+        Path('/usr/lib/live/build/binary_rootfs'),
         Path('/usr/share/live/build/scripts/build/binary_rootfs'),
+        Path('/usr/lib/live/scripts/build/binary_rootfs'),
     ]
     found = [p for p in candidates if p.is_file()]
     if len(found) != 1:
