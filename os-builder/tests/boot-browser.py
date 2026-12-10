@@ -54,7 +54,8 @@ try:
     # Wait for the live desktop, not just successful QEMU process creation.
     desktop = False
     selected_boot = False
-    login_attempted = False
+    login_attempts = 0
+    manual_login_started = False
     last_boot_text = ''
     for attempt in range(24):
         time.sleep(20)
@@ -66,29 +67,34 @@ try:
             hmp('sendkey ret')
             selected_boot = True
             continue
-        if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
+        lower_text = text.lower()
+        # GNOME Shell's top bar identifies the actual session; the branded
+        # "Welcome to Vesper OS" text alone is also shown on the GDM greeter.
+        if any(marker in lower_text for marker in
+               ('activities', 'chromium', 'install vesper', 'vesper store')):
             desktop = True
             break
-        if not login_attempted and 'not listed' in text.lower():
+        if login_attempts < 2 and not manual_login_started and 'not listed' in lower_text:
             # GDM can hide the sole live account behind its manual-login prompt.
+            manual_login_started = True
             hmp('sendkey ret')
-            time.sleep(1)
+            time.sleep(4)
             type_command('vesper')
-            time.sleep(2)
+            time.sleep(5)
             type_command('live')
-            login_attempted = True
+            login_attempts += 1
             print('GDM manual-login prompt detected; submitted the disposable live-session credentials.', flush=True)
             continue
-        if not login_attempted and any(name in text.lower() for name in
-                                       ('vesper live user', 'debian live user', 'password')):
+        if login_attempts < 2 and any(name in lower_text for name in
+                                      ('vesper live user', 'debian live user', 'password')):
             # GDM is intentionally not autologged-in. This is a disposable test VM;
             # enter the standard live-session password only when its greeter is visible.
-            if 'password' not in text.lower():
+            if 'password' not in lower_text:
                 hmp('sendkey ret')
-                time.sleep(1)
+                time.sleep(5)
             type_command('live')
-            login_attempted = True
-            print('GDM greeter detected; submitted the disposable live-session login.', flush=True)
+            login_attempts += 1
+            print(f'GDM account/password prompt detected; login attempt {login_attempts} submitted.', flush=True)
             continue
     if not desktop:
         safe_text = last_boot_text.replace('%', '%25').replace('\r', ' ').replace('\n', ' | ')[:700]
