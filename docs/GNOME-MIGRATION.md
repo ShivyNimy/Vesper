@@ -194,9 +194,12 @@ level (inactive tabs reload when selected again), and background Chromium proces
 are disabled after the last window closes. The policies are version-gated and do not
 weaken Chromium's renderer sandbox or impose arbitrary process limits.
 
-The low-memory helper uses **LZ4 zram with a 50% logical-size cap and priority 100**
-plus `vm.swappiness=100`, so compressed RAM swap is preferred over lower-priority
-HDD swap during pressure. The cap is a maximum, not memory reserved at boot. Original
+The live ISO root filesystem is now SquashFS/LZ4 rather than XZ, for quicker
+CPU-limited decompression at the cost of a larger image. This speeds reads in live
+mode; it does not change the filesystem format of an installed system. The low-memory
+helper uses **LZ4 zram with a 50% logical-size cap and priority 100** plus
+`vm.swappiness=100`, so compressed RAM swap is preferred over lower-priority HDD
+swap during pressure. The cap is a maximum, not memory reserved at boot. Original
 zram/sysctl files are backed up at `/var/lib/vesper/performance-backups`; the helper
 can restore them using `sudo /usr/share/vesper/setup-low-memory.sh restore`. Reboot
 after applying/restoring to load the zram/sysctl settings. Existing user data and
