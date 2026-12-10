@@ -175,7 +175,7 @@ is specific to GNOME 43; the nested desktop test is not a hardware connectivity 
 
 ### Additional low-memory search optimization
 
-The automatic low-memory profile (up to 4,500,000 KiB RAM) now also sets
+The automatic responsiveness profile also sets
 `org.gnome.desktop.search-providers disable-external` to true. GNOME Overview
 will not query external application search providers, so some search results are
 unavailable; apps still open normally and built-in search remains. Its previous
@@ -208,3 +208,12 @@ website. Memory Saver may reload background tabs; keep fewer tabs open. If Chrom
 still becomes unresponsive, collect `free -h`, `swapon --show`, `zramctl`, and
 `journalctl -k -b | grep -Ei 'oom|out of memory|killed process'` before changing
 GPU settings; browser stalls may be graphics or storage I/O rather than RAM.
+
+### Aggressive responsiveness default
+
+Per the request to prioritize speed over visual effects, the GNOME profile now applies
+on every new account regardless of detected RAM. It removes animation, file thumbnail
+work and external Overview search. This can make the interface feel less polished and
+limits Overview results; `vesper-performance.sh restore` reverses only the backed-up
+user settings. This is a responsiveness trade-off, not a guarantee against slow CPU,
+GPU, storage or VirtualBox configuration.

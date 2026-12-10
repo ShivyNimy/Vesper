@@ -45,6 +45,13 @@ test "$(gsettings get org.gnome.nautilus.preferences show-image-thumbnails)" = "
 /usr/share/vesper/vesper-performance.sh restore
 test "$(gsettings get org.gnome.desktop.interface enable-animations)" = "$before"
 test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = "$search_before"
+# Auto mode is deliberately enabled on all Vesper hardware, not just 4 GiB hosts.
+/usr/share/vesper/vesper-performance.sh --auto
+test "$(gsettings get org.gnome.desktop.interface enable-animations)" = false
+test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = true
+/usr/share/vesper/vesper-performance.sh restore
+test "$(gsettings get org.gnome.desktop.interface enable-animations)" = "$before"
+test "$(gsettings get org.gnome.desktop.search-providers disable-external)" = "$search_before"
 gnome-shell --nested --wayland > /workspace/gnome-results/shell.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true' EXIT

@@ -1,17 +1,16 @@
 #!/bin/bash
-# GNOME profile, not KDE settings; never silently restores a full user database.
+# Responsiveness profile, not KDE settings; never silently restores a full user database.
 set -euo pipefail
 [[ $EUID -ne 0 ]] || { echo 'Run without sudo in your GNOME session.' >&2; exit 1; }
 state="${XDG_STATE_HOME:-$HOME/.local/state}/vesper/gnome-performance"
 mode=${1:---auto}
 if [[ $mode == --auto ]]; then
-    # Upgrade an already-applied low profile with the new search setting once.
+    # The user requested responsiveness over animation/search effects. Apply on
+    # every Vesper machine; do not guess VM/host memory from /proc/meminfo.
+    # Upgrade a previously applied profile once to include its newer settings.
     if [[ -f "$state/applied" ]]; then
         [[ $(cat "$state/applied") == low && ! -f "$state/search-backed-up" ]] || exit 0
-        mode=low
     fi
-    ram=$(awk '/^MemTotal:/ {print $2}' /proc/meminfo)
-    (( ram <= 4500000 )) || exit 0
     mode=low
 fi
 [[ $mode == low || $mode == restore ]] || { echo 'Usage: vesper-performance.sh [low|restore|--auto]'; exit 1; }
