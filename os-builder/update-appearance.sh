@@ -11,6 +11,8 @@ apt-get install -y dconf-cli gnome-shell-extension-dashtodock gnome-tweaks fonts
 install -d /usr/share/vesper /usr/share/backgrounds/vesper
 cp -R "$HERE/config/branding" /usr/share/vesper/
 install -m 0644 "$WALLPAPERS/obsidian-bloom.jpg" /usr/share/backgrounds/vesper/
+install -d /usr/share/gnome-shell/extensions
+cp -R "$HERE/config/gnome-extensions/vesper-connectivity@vesper" /usr/share/gnome-shell/extensions/
 install -m 0755 "$HERE/config/setup-gnome.sh" /usr/share/vesper/setup-gnome.sh
 install -m 0755 "$HERE/config/vesper-gnome-performance.sh" /usr/share/vesper/vesper-performance.sh
 /usr/share/vesper/setup-gnome.sh

@@ -3,7 +3,11 @@
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y sddm qml-module-qtquick-controls2 qml-module-qtquick-layouts qml-module-qtquick-window2 libqt5svg5 xvfb xauth dbus-x11 xdotool imagemagick python3 python3-pyqt5 python3-pyqt5.qtquick plymouth plymouth-themes grub-common
+apt-get install -y sddm qml-module-qtquick-controls2 qml-module-qtquick-layouts qml-module-qtquick-window2 libqt5svg5 xvfb xauth dbus-x11 xdotool imagemagick live-config python3 python3-pyqt5 python3-pyqt5.qtquick plymouth plymouth-themes grub-common
+# Check that Debian's shipped user creation component consumes this variable.
+grep -q 'LIVE_USER_FULLNAME' /lib/live/config/0030-user-setup
+. os-builder/config/live/10-vesper.conf
+test "$LIVE_USER_FULLNAME" = 'Vesper Live User'
 mkdir -p /usr/share/vesper/boot-assets /usr/share/icons/hicolor/scalable/apps /usr/share/backgrounds/vesper /workspace/boot-results
 cp -R os-builder/config/{os-release,boot,plymouth,sddm,look-and-feel} /usr/share/vesper/boot-assets/
 cp os-builder/config/branding/vesper-logo.svg /usr/share/icons/hicolor/scalable/apps/

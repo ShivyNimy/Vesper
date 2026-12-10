@@ -5,7 +5,14 @@ on:
     branches: ['arena/53bebf1f-vesper']
     paths:
       - 'os-builder/config/setup-gnome.sh'
+      - 'os-builder/config/gnome-extensions/**'
+      - 'os-builder/cli/vesper-display-recovery'
+      - 'os-builder/config/vesper-safe-graphics*'
       - 'os-builder/config/vesper-gnome-performance.sh'
+      - 'os-builder/config/setup-low-memory.sh'
+      - 'os-builder/config/fast-squashfs.py'
+      - 'tests/low-memory-config.test.py'
+      - 'tests/fast-squashfs.test.py'
       - 'os-builder/config/packages.list.chroot'
       - 'os-builder/tests/native-gnome.sh'
       - '.github/workflows/test-gnome.yml'
@@ -18,7 +25,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: GNOME routing tests
-        run: python3 tests/gnome.test.py
+        run: |
+          python3 tests/gnome.test.py
+          python3 tests/low-memory-config.test.py
+          python3 tests/fast-squashfs.test.py
       - name: Test Debian GNOME defaults and nested desktop
         run: |
           set -o pipefail
@@ -28,10 +38,10 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          for file in ['gnome-test.log', 'gnome-results/shell.log', 'gnome-results/dock.txt']:
+          for file in ['gnome-test.log', 'gnome-results/shell.log', 'gnome-results/dock.txt', 'gnome-results/connectivity.txt']:
               p = Path(file)
               if p.exists():
-                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-22:])
+                  text = '\n'.join(p.read_text(errors='replace').splitlines()[-80:])
                   print('::notice title=GNOME::' + text.replace('%','%25').replace('\n','%0A').replace('\r','%0D'))
           PY
       - uses: actions/upload-artifact@v4

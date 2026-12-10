@@ -4,6 +4,7 @@ set -euo pipefail
 [[ $EUID -eq 0 ]] || { echo 'Use sudo.' >&2; exit 1; }
 ASSETS=/usr/share/vesper
 backup="/var/lib/vesper/gnome-backups/$(date +%Y%m%dT%H%M%S%N)"
+mkdir -p /etc/dconf/db/gdm.d
 mkdir -p "$backup" /etc/dconf/profile /etc/dconf/db/vesper.d /etc/dconf/db/vesper-gdm.d /usr/share/icons/hicolor/scalable/apps
 for path in /etc/dconf/profile/user /etc/dconf/profile/gdm /etc/dconf/db/vesper.d/00-desktop /etc/dconf/db/vesper-gdm.d/00-login; do
     if [[ -e "$path" ]]; then cp --parents -p "$path" "$backup/"; else echo "$path" >> "$backup/previously-absent.txt"; fi
@@ -35,7 +36,7 @@ clock-show-weekday=true
 button-layout='close,minimize,maximize:'
 [org/gnome/shell]
 favorite-apps=['vesper-store.desktop', 'org.gnome.Nautilus.desktop', 'org.gnome.Terminal.desktop', 'chromium.desktop', 'vesper-commands.desktop', 'org.gnome.Settings.desktop']
-enabled-extensions=['dash-to-dock@micxgx.gmail.com']
+enabled-extensions=['dash-to-dock@micxgx.gmail.com', 'vesper-connectivity@vesper']
 disable-user-extensions=false
 [org/gnome/shell/extensions/dash-to-dock]
 dock-position='BOTTOM'

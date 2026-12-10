@@ -16,9 +16,9 @@ apt-get install -y gnome-shell gnome-session gnome-settings-daemon gnome-control
     gnome-text-editor gnome-calculator gnome-system-monitor file-roller \
     xdg-desktop-portal-gnome xdg-desktop-portal-gtk dconf-cli adwaita-icon-theme \
     gnome-software gnome-software-plugin-flatpak flatpak fonts-inter fonts-jetbrains-mono \
-    python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 zenity curl ca-certificates
+    python3 python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 zenity curl ca-certificates zram-tools
 install -d /usr/local/bin /usr/share/vesper /usr/share/vesper-store /usr/share/applications /usr/share/backgrounds/vesper
-for command in vesper-pkg vesper-install-file vesper-diagnostics; do
+for command in vesper-pkg vesper-install-file vesper-diagnostics vesper-display-recovery; do
     install -m 0755 "$HERE/cli/$command" "/usr/local/bin/$command"
 done
 install -m 0755 "$HERE/vesper-store/vesper-store.py" /usr/local/bin/vesper-store
@@ -29,7 +29,12 @@ install -m 0644 "$HERE/vesper-commands/vesper-commands.desktop" /usr/share/appli
 install -m 0644 "$HERE/config/vesper-install-file.desktop" /usr/share/applications/
 cp -R "$HERE/config/branding" /usr/share/vesper/
 install -m 0644 "$WALLPAPERS/obsidian-bloom.jpg" /usr/share/backgrounds/vesper/
+install -d /usr/share/gnome-shell/extensions
+cp -R "$HERE/config/gnome-extensions/vesper-connectivity@vesper" /usr/share/gnome-shell/extensions/
 install -m 0755 "$HERE/config/setup-gnome.sh" /usr/share/vesper/setup-gnome.sh
+install -m 0755 "$HERE/config/setup-low-memory.sh" /usr/share/vesper/setup-low-memory.sh
+/usr/share/vesper/setup-low-memory.sh apply
+systemctl enable zramswap.service || true
 install -m 0755 "$HERE/config/vesper-gnome-performance.sh" /usr/share/vesper/vesper-performance.sh
 /usr/share/vesper/setup-gnome.sh
 install -m 0755 "$HERE/config/setup-chromium.sh" /usr/share/vesper/setup-chromium.sh

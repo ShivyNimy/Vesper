@@ -66,6 +66,10 @@ lb config \
     --compression gzip \
     --bootappend-live "boot=live components live-config.noautologin quiet splash locales=en_US.UTF-8 username=vesper hostname=vesper-pc"
 
+# The Debian live-build --compression flag covers tarballs; its rootfs builder
+# hardcodes XZ. Use LZ4 for a more responsive live session on CPU-limited PCs.
+python3 "${SCRIPT_DIR}/config/fast-squashfs.py"
+
 log "Injecting verified Debian 12 (bookworm) package manifest..."
 mkdir -p config/package-lists
 cp "${SCRIPT_DIR}/config/packages.list.chroot" config/package-lists/vesper.list.chroot
@@ -110,6 +114,8 @@ mkdir -p \
     "${CHROOT_INC}/usr/share/backgrounds/vesper" \
     "${CHROOT_INC}/usr/share/plymouth/themes/vesper"
 
+mkdir -p "${CHROOT_INC}/etc/live/config.conf.d"
+install -m 0644 "${SCRIPT_DIR}/config/live/10-vesper.conf" "${CHROOT_INC}/etc/live/config.conf.d/10-vesper.conf"
 install -m 0755 "${SCRIPT_DIR}/cli/vesper-install-file" "${CHROOT_INC}/usr/local/bin/vesper-install-file"
 cp "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/usr/share/applications/vesper-install-file.desktop"
 install -m 0755 "${SCRIPT_DIR}/config/vesper-install-file.desktop" "${CHROOT_INC}/etc/skel/Desktop/vesper-install-file.desktop"
@@ -126,6 +132,8 @@ cp "${SCRIPT_DIR}/cli/vesper-pkg" "${CHROOT_INC}/usr/local/bin/vesper-pkg"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.py" "${CHROOT_INC}/usr/local/bin/vesper-store"
 cp "${SCRIPT_DIR}/vesper-store/catalog.json" "${CHROOT_INC}/usr/share/vesper-store/catalog.json"
 cp "${SCRIPT_DIR}/vesper-store/vesper-store.desktop" "${CHROOT_INC}/usr/share/applications/vesper-store.desktop"
+mkdir -p "${CHROOT_INC}/usr/share/gnome-shell/extensions"
+cp -R "${SCRIPT_DIR}/config/gnome-extensions/vesper-connectivity@vesper" "${CHROOT_INC}/usr/share/gnome-shell/extensions/"
 install -m 0755 "${SCRIPT_DIR}/config/setup-gnome.sh" "${CHROOT_INC}/usr/share/vesper/setup-gnome.sh"
 cp "${SCRIPT_DIR}/config/setup-compat-layers.sh" "${CHROOT_INC}/usr/share/vesper/setup-compat-layers.sh"
 cp "${SCRIPT_DIR}/config/plymouth/vesper.plymouth" "${CHROOT_INC}/usr/share/plymouth/themes/vesper/"
@@ -170,7 +178,8 @@ mkdir -p config/hooks/live
 cat > config/hooks/live/0999-vesper-branding.hook.binary <<'BINARY'
 #!/bin/sh
 set -eu
-python3 config/brand-live-media.py binary
+# live-build runs binary hooks with the binary staging directory as cwd.
+python3 ../config/brand-live-media.py .
 BINARY
 chmod +x config/hooks/live/0999-vesper-branding.hook.binary
 if [[ "$ARCH" == "amd64" ]]; then
@@ -183,12 +192,14 @@ if [[ "$ARCH" == "amd64" ]]; then
     done
 fi
 
+install -m 0755 "${SCRIPT_DIR}/cli/vesper-display-recovery" "${CHROOT_INC}/usr/local/bin/vesper-display-recovery"
+install -m 0755 "${SCRIPT_DIR}/config/vesper-safe-graphics.sh" "${CHROOT_INC}/usr/share/vesper/vesper-safe-graphics.sh"
+mkdir -p "${CHROOT_INC}/usr/lib/systemd/system"
+install -m 0644 "${SCRIPT_DIR}/config/vesper-safe-graphics.service" "${CHROOT_INC}/usr/lib/systemd/system/vesper-safe-graphics.service"
 install -m 0755 "${SCRIPT_DIR}/cli/vesper-diagnostics" "${CHROOT_INC}/usr/local/bin/vesper-diagnostics"
 
-# Compressed RAM swap: 25% logical capacity, allocated only as used; HDD swap
-# remains available at its existing priority. Do not repartition user disks.
-mkdir -p "${CHROOT_INC}/etc/default"
-printf 'ALGO=lz4\nPERCENT=25\nPRIORITY=100\n' > "${CHROOT_INC}/etc/default/zramswap"
+# Backed-up LZ4 zram + swappiness tuning for 4 GB / HDD systems.
+install -m 0755 "${SCRIPT_DIR}/config/setup-low-memory.sh" "${CHROOT_INC}/usr/share/vesper/setup-low-memory.sh"
 install -m 0755 "${SCRIPT_DIR}/config/vesper-gnome-performance.sh" "${CHROOT_INC}/usr/share/vesper/vesper-performance.sh"
 
 # Live chroot hook: Plymouth splash, Flathub, services, default desktop theme
@@ -214,15 +225,26 @@ systemctl enable bluetooth || true
 systemctl enable gdm3
 ln -sf /lib/systemd/system/gdm3.service /etc/systemd/system/display-manager.service
 printf "/usr/sbin/gdm3\n" > /etc/X11/default-display-manager
+bash /usr/share/vesper/setup-low-memory.sh apply
 systemctl enable zramswap.service
+systemctl enable vesper-safe-graphics.service
 
 /usr/share/vesper/setup-gnome.sh
+# Conservative default for older GPUs/VMs; original GDM config is backed up.
+/usr/local/bin/vesper-display-recovery --apply
 python3 /usr/share/vesper/apply-boot-branding.py --apply --desktop gnome --refresh
 HOOK
 chmod +x config/hooks/live/0100-vesper-setup.hook.chroot
 
 log "Running Debian live-build (~12-25 min depending on network & CPU)..."
 lb build
+
+# Confirm the live filesystem will decode with LZ4 on the shipped ISO.
+mapfile -t ROOTFS_IMAGES < <(find "${WORK_DIR}/binary" -type f -name filesystem.squashfs -print)
+[[ ${#ROOTFS_IMAGES[@]} -eq 1 ]] || { log "Expected exactly one live SquashFS, found ${#ROOTFS_IMAGES[@]}"; exit 1; }
+SQUASHFS_REPORT="$(unsquashfs -s "${ROOTFS_IMAGES[0]}")"
+printf '%s\n' "$SQUASHFS_REPORT"
+grep -Eqi '^Compression lz4$' <<< "$SQUASHFS_REPORT" || { log "Live rootfs is not LZ4-compressed; refusing to publish"; exit 1; }
 
 BUILT_ISO="$(find "$WORK_DIR" -maxdepth 1 \( -name '*.hybrid.iso' -o -name '*.iso' \) | head -n 1)"
 if [[ -z "$BUILT_ISO" || ! -f "$BUILT_ISO" ]]; then

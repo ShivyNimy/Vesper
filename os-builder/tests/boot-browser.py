@@ -54,21 +54,61 @@ try:
     # Wait for the live desktop, not just successful QEMU process creation.
     desktop = False
     selected_boot = False
+    login_attempts = 0
+    manual_login_started = False
+    last_boot_text = ''
     for attempt in range(24):
         time.sleep(20)
         assert proc.poll() is None, 'QEMU exited before the desktop appeared'
         text = screenshot('boot')
+        last_boot_text = text
         print(f'Boot sample {attempt}: {text[:500]!r}', flush=True)
         if not selected_boot and ('Press ENTER to boot' in text or 'Boot menu' in text):
             hmp('sendkey ret')
             selected_boot = True
             continue
-        if 'Chromium' in text or 'Install Vesper' in text or 'Vesper Store' in text:
+        lower_text = text.lower()
+        # GNOME Shell's top bar identifies the actual session; the branded
+        # "Welcome to Vesper OS" text alone is also shown on the GDM greeter.
+        if any(marker in lower_text for marker in
+               ('activities', 'chromium', 'install vesper', 'vesper store')):
             desktop = True
             break
-    assert desktop, 'Live desktop not detected within 8 minutes; inspect boot.ppm'
-    hmp('sendkey ctrl-alt-t')
-    time.sleep(10)
+        if login_attempts < 2 and not manual_login_started and 'not listed' in lower_text:
+            # GDM can hide the sole live account behind its manual-login prompt.
+            manual_login_started = True
+            hmp('sendkey ret')
+            time.sleep(4)
+            type_command('vesper')
+            time.sleep(5)
+            type_command('live')
+            login_attempts += 1
+            print('GDM manual-login prompt detected; submitted the disposable live-session credentials.', flush=True)
+            continue
+        if login_attempts < 2 and any(name in lower_text for name in
+                                      ('vesper live user', 'debian live user', 'password')):
+            # GDM is intentionally not autologged-in. This is a disposable test VM;
+            # enter the standard live-session password only when its greeter is visible.
+            if 'password' not in lower_text:
+                hmp('sendkey ret')
+                time.sleep(5)
+            type_command('live')
+            login_attempts += 1
+            print(f'GDM account/password prompt detected; login attempt {login_attempts} submitted.', flush=True)
+            continue
+    if not desktop:
+        safe_text = last_boot_text.replace('%', '%25').replace('\r', ' ').replace('\n', ' | ')[:700]
+        print('::error title=QEMU live-boot OCR::' + safe_text, flush=True)
+        raise AssertionError('Live desktop not detected within 8 minutes; inspect boot.ppm')
+    # The live GNOME session opens in Activities overview. Launch Terminal
+    # through its app search rather than relying on an unbound Ctrl+Alt+T.
+    if 'type to search' not in lower_text:
+        hmp('sendkey meta_l')
+        time.sleep(3)
+    type_command('Terminal')
+    time.sleep(8)
+    terminal_text = screenshot('terminal')
+    print(f'Terminal launch sample: {terminal_text[:500]!r}', flush=True)
     type_command('chromium --no-first-run --new-window "data:text/html,<h1>VESPERBROWSEROK</h1>"')
     for attempt in range(12):
         time.sleep(10)

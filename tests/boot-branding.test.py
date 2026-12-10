@@ -35,11 +35,15 @@ with tempfile.TemporaryDirectory() as temp:
     (assets/'live.cfg').write_text('menuentry "Vesper recovery" {}\n')
     (assets/'syslinux-splash.png').write_bytes(b'fixture')
     bios = root/'isolinux'; bios.mkdir()
-    (bios/'menu.cfg').write_text('menu title Debian GNU/Linux\nmenu background splash.png\nlabel live\n kernel /live/vmlinuz-6.1\n append initrd=/live/initrd.img-6.1 quiet splash\n')
+    (bios/'menu.cfg').write_text('menu title Debian GNU/Linux\nmenu background splash.png\nlabel live\n kernel /live/vmlinuz-6.1\n append boot=live initrd=/live/initrd.img-6.1 quiet splash\n')
     module.brand(root)
     text = (bios/'menu.cfg').read_text()
     assert 'Debian' not in text and '/live/vmlinuz-6.1' in text
     assert 'initrd=/live/initrd.img-6.1' in text
     assert (bios/'vesper-splash.png').exists()
+    assert 'label vesper-xorg-recovery' in text
+    assert 'vesper.graphics=safe' in text
+    module.brand(root)
+    assert (bios/'menu.cfg').read_text().count('label vesper-xorg-recovery') == 1
     assert 'Vesper recovery' in (root/'boot/grub/grub.cfg').read_text()
 print('Live BIOS/EFI menu fixture checks passed.')
