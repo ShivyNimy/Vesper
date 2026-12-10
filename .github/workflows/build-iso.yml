@@ -295,6 +295,7 @@ jobs:
       - name: Install and run Chromium under a 4 GiB memory ceiling
         run: |
           python3 tests/low-memory-config.test.py
+          python3 tests/fast-squashfs.test.py
           mkdir -p browser-test-results
           docker run --rm --memory=4g --memory-swap=4g -v "$PWD:/workspace" -w /workspace debian:bookworm \
             bash os-builder/tests/native-browser.sh

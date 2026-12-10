@@ -66,6 +66,10 @@ lb config \
     --compression gzip \
     --bootappend-live "boot=live components live-config.noautologin quiet splash locales=en_US.UTF-8 username=vesper hostname=vesper-pc"
 
+# The Debian live-build --compression flag covers tarballs; its rootfs builder
+# hardcodes XZ. Use LZ4 for a more responsive live session on CPU-limited PCs.
+python3 "${SCRIPT_DIR}/config/fast-squashfs.py"
+
 log "Injecting verified Debian 12 (bookworm) package manifest..."
 mkdir -p config/package-lists
 cp "${SCRIPT_DIR}/config/packages.list.chroot" config/package-lists/vesper.list.chroot
@@ -234,6 +238,13 @@ chmod +x config/hooks/live/0100-vesper-setup.hook.chroot
 
 log "Running Debian live-build (~12-25 min depending on network & CPU)..."
 lb build
+
+# Confirm the live filesystem will decode with LZ4 on the shipped ISO.
+mapfile -t ROOTFS_IMAGES < <(find "${WORK_DIR}/binary" -type f -name filesystem.squashfs -print)
+[[ ${#ROOTFS_IMAGES[@]} -eq 1 ]] || { log "Expected exactly one live SquashFS, found ${#ROOTFS_IMAGES[@]}"; exit 1; }
+SQUASHFS_REPORT="$(unsquashfs -s "${ROOTFS_IMAGES[0]}")"
+printf '%s\n' "$SQUASHFS_REPORT"
+grep -Eqi '^Compression lz4$' <<< "$SQUASHFS_REPORT" || { log "Live rootfs is not LZ4-compressed; refusing to publish"; exit 1; }
 
 BUILT_ISO="$(find "$WORK_DIR" -maxdepth 1 \( -name '*.hybrid.iso' -o -name '*.iso' \) | head -n 1)"
 if [[ -z "$BUILT_ISO" || ! -f "$BUILT_ISO" ]]; then
