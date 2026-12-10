@@ -5,7 +5,7 @@ import tempfile
 script = Path('os-builder/config/fast-squashfs.py').resolve()
 with tempfile.TemporaryDirectory() as temp:
     fixture = Path(temp)/'binary_rootfs'
-    original = 'MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS} -no-progress"\nMKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS} -comp xz"\n'
+    original = 'MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS} -no-progress"\nMKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS} -comp xz -b 1M"\n'
     fixture.write_text(original)
     subprocess.run(['python3', str(script), '--script', str(fixture)], check=True)
     assert fixture.read_text() == original.replace('-comp xz', '-comp lz4')

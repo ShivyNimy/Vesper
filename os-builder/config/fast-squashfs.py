@@ -11,18 +11,26 @@ import os
 import re
 import tempfile
 
-NEEDLE = 'MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS} -comp xz"'
-REPLACEMENT = 'MKSQUASHFS_OPTIONS="${MKSQUASHFS_OPTIONS} -comp lz4"'
+def _compression_lines(text: str, codec: str):
+    return [(i, line) for i, line in enumerate(text.splitlines(keepends=True))
+            if 'MKSQUASHFS_OPTIONS' in line and
+            re.search(rf'-comp\s+{re.escape(codec)}\b', line)]
 
 
 def patch(path: Path) -> bool:
     text = path.read_text()
-    if text.count(REPLACEMENT) == 1 and NEEDLE not in text:
+    lz4_lines = _compression_lines(text, 'lz4')
+    xz_lines = _compression_lines(text, 'xz')
+    if len(lz4_lines) == 1 and not xz_lines:
         print(f'Live rootfs builder already uses LZ4: {path}')
         return False
-    if text.count(NEEDLE) != 1:
-        raise RuntimeError(f'Expected exactly one live-build XZ rootfs compression line in {path}; refusing to patch.')
-    updated = text.replace(NEEDLE, REPLACEMENT, 1)
+    if len(xz_lines) != 1 or lz4_lines:
+        context = [line.rstrip() for line in text.splitlines()
+                   if 'MKSQUASHFS_OPTIONS' in line or '-comp ' in line]
+        raise RuntimeError(f'Expected exactly one XZ rootfs compression option in {path}, found {len(xz_lines)}; refusing to patch. Relevant lines: {context!r}')
+    line = xz_lines[0][1]
+    replacement = re.sub(r'-comp\s+xz\b', '-comp lz4', line, count=1)
+    updated = text.replace(line, replacement, 1)
     mode = path.stat().st_mode & 0o777
     fd, temp_name = tempfile.mkstemp(prefix=path.name+'.', dir=path.parent)
     try:
